@@ -3,7 +3,7 @@
 <head>
   <meta charset="UTF-8">
   <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no">
-  <title>부천성모 스마트 스텝 (Smart-Step) V11</title>
+  <title>부천성모 스마트 스텝 (Smart-Step) V12</title>
   <script src="https://cdnjs.cloudflare.com/ajax/libs/qrcodejs/1.0.0/qrcode.min.js"></script>
   <style>
     :root {
@@ -177,7 +177,7 @@
       </label>
       <div style="display: flex; gap: 8px;">
         <input type="text" id="patientNameInput" class="input-text" style="flex:1;" value="김성모 환자님" oninput="triggerAutoUpdate()">
-        <select id="startLocSelect" style="flex:1;" onchange="triggerAutoUpdate()">
+        <select id="startLocSelect" style="flex:1;" onchange="onStartLocChange()">
           <optgroup label="[2층 부서]">
             <option value="2F_DENT" selected>치과 (출발)</option>
             <option value="2F_MED">내과</option>
@@ -285,7 +285,7 @@
     const dateStr = `${now.getFullYear()}.${pad(now.getMonth() + 1)}.${pad(now.getDate())} ${pad(now.getHours())}:${pad(now.getMinutes())}:${pad(now.getSeconds())}`;
     const el = document.getElementById('dynamicBuildTimestamp');
     if (el) {
-      el.innerHTML = `<span>⚡ 실시간 빌드: V11 (${dateStr} KST 근본해결/층간뷰동기화)</span>`;
+      el.innerHTML = `<span>⚡ 실시간 빌드: V12 (${dateStr} KST 계단경유완전복원/출발층자동동기화)</span>`;
     }
   }
 
@@ -308,7 +308,7 @@
     '1F_PHA': 10
   };
 
-  // 1F / 2F 고정 정밀 좌표계 (상단계단 y:300, 하단계단 y:570 층간 및 라우팅 100% 완전 직결)
+  // 1F / 2F 고정 정밀 좌표계
   const STAIR_UP_X = 430, STAIR_UP_Y = 300;
   const STAIR_DN_X = 430, STAIR_DN_Y = 570;
   const MAIN_HALLWAY_X = 480;
@@ -404,6 +404,10 @@
     document.getElementById('startLocSelect').value = currentPatientData.startLoc;
     document.getElementById('stairPreference').value = currentPatientData.stairPref;
 
+    // 초기 출발지 층수에 맞추어 도면 뷰 설정
+    const initDept = DEPARTMENTS[currentPatientData.startLoc];
+    if (initDept) activeFloorView = initDept.floor;
+
     initStopsUI();
     setupCanvas();
     generateSmartQR();
@@ -411,6 +415,17 @@
     updateConsoleView();
     renderAll();
   });
+
+  function onStartLocChange() {
+    const newStart = document.getElementById('startLocSelect').value;
+    currentPatientData.startLoc = newStart;
+    currentPatientData.currentLoc = newStart;
+    const dep = DEPARTMENTS[newStart];
+    if (dep) {
+      activeFloorView = dep.floor;
+    }
+    triggerAutoUpdate();
+  }
 
   function initStopsUI() {
     const container = document.getElementById('stopsContainer');
@@ -468,6 +483,8 @@
 
     if (currentPatientData.activeStepIndex === 0) {
       currentPatientData.currentLoc = currentPatientData.startLoc;
+      const startDep = DEPARTMENTS[currentPatientData.startLoc];
+      if (startDep) activeFloorView = startDep.floor;
     }
     currentPatientData.stairPref = document.getElementById('stairPreference').value;
 
@@ -669,10 +686,10 @@
 
     if (curDep && targetDep) {
       if (curDep.floor === activeFloorView) {
-        // 같은 층 내에 있을 때: 현재 부서 위치에 마커 표시
+        // 현재 환자가 위치한 층일 때: 출발 진료과에 빨간 원 표시
         drawRedCurrentLocationMarker(curDep.x * (w / 1000), curDep.y * (h / 1000), '● 현재위치');
       } else if (targetDep.floor === activeFloorView) {
-        // 다른 층에서 해당 층으로 내려오거나 올라왔을 때: 영상의학팀이 아니라 '계단 출구'가 100% 출발 마커가 됨!
+        // 목적지 층을 보고 있을 때: 계단 출구 위치를 출발점으로 표시
         const stairKey = (activeFloorView === '1F')
           ? (currentPatientData.stairPref === 'LOWER' ? '1F_STAIR_DN' : '1F_STAIR_UP')
           : (currentPatientData.stairPref === 'LOWER' ? '2F_STAIR_DN' : '2F_STAIR_UP');
@@ -721,7 +738,7 @@
     ctx.fillText(labelText || '● 현재위치', x, y - 30);
   }
 
-  // 층간 계단 경유 100% 강제 라우팅 엔진 (1층 시작점 오류 원천 차단)
+  // 층간 계단 경유 100% 보장 라우팅 엔진 (출발층 계단 안내 및 도착층 계단출구 안내 완벽 분리)
   function drawNavigationPath(w, h) {
     const curDep = DEPARTMENTS[currentPatientData.currentLoc];
     const targetKey = currentPatientData.stops[currentPatientData.activeStepIndex];
@@ -743,13 +760,13 @@
         ctx.stroke();
       }
     } 
-    // 2. 다른 층 이동 (1F ⇄ 2F) : 계단 경유 필수
+    // 2. 다른 층 이동 (1F ⇄ 2F) : 출발 층과 도착 층 각각의 계단 안내
     else {
       const isFrom2F = (curDep.floor === '2F');
       const stairPref = currentPatientData.stairPref;
 
       if (activeFloorView === curDep.floor) {
-        // [출발 층]: 현재 부서 -> 복도 통로 -> 계단 정중앙 진입점
+        // [출발 층 도면]: 출발 진료과 -> 중앙 복도 -> 계단 진입구
         const curStairKey = isFrom2F
           ? (stairPref === 'LOWER' ? '2F_STAIR_DN' : '2F_STAIR_UP')
           : (stairPref === 'LOWER' ? '1F_STAIR_DN' : '1F_STAIR_UP');
@@ -761,7 +778,7 @@
         ctx.lineTo(curStair.x * (w / 1000), curStair.y * (h / 1000));
         ctx.stroke();
       } else if (activeFloorView === targetDep.floor) {
-        // [도착 층]: 영상의학팀이 아닌 '계단 정중앙 출구'에서 시작하여 목적지 부서로 이동!
+        // [도착 층 도면]: 계단 정중앙 출구 -> 중앙 복도 -> 최종 목적지 부서
         const nextStairKey = isFrom2F
           ? (stairPref === 'LOWER' ? '1F_STAIR_DN' : '1F_STAIR_UP')
           : (stairPref === 'LOWER' ? '2F_STAIR_DN' : '2F_STAIR_UP');
@@ -813,12 +830,8 @@
       document.getElementById('voiceMessage').innerText = '수납처 방문 또는 안전하게 귀가하세요. 수고하셨습니다.';
     }
 
-    // [버그 근본 해결]: 층간 이동 시 목적지 층이 우선 보이도록 하되, 강제 재설정으로 인한 뷰 왜곡 방지
-    if (targetDep && targetDep.floor !== curDep.floor) {
-      activeFloorView = targetDep.floor;
-      document.getElementById('tab1F').classList.toggle('active', activeFloorView === '1F');
-      document.getElementById('tab2F').classList.toggle('active', activeFloorView === '2F');
-    } else if (curDep) {
+    // 환자의 현재 위치한 층을 기본 도면으로 표시 (환자가 현재 있는 층에서 계단으로 가는 길을 먼저 확인)
+    if (curDep) {
       activeFloorView = curDep.floor;
       document.getElementById('tab1F').classList.toggle('active', activeFloorView === '1F');
       document.getElementById('tab2F').classList.toggle('active', activeFloorView === '2F');
@@ -831,6 +844,10 @@
     if (currentPatientData.activeStepIndex < currentPatientData.stops.length) {
       currentPatientData.currentLoc = currentPatientData.stops[currentPatientData.activeStepIndex];
       currentPatientData.activeStepIndex++;
+      
+      const newLocDep = DEPARTMENTS[currentPatientData.currentLoc];
+      if (newLocDep) activeFloorView = newLocDep.floor;
+
       renderAll();
       updateConsoleView();
       generateSmartQR();
@@ -848,6 +865,9 @@
       } else {
         currentPatientData.currentLoc = currentPatientData.stops[currentPatientData.activeStepIndex - 1];
       }
+      const newLocDep = DEPARTMENTS[currentPatientData.currentLoc];
+      if (newLocDep) activeFloorView = newLocDep.floor;
+
       renderAll();
       updateConsoleView();
       generateSmartQR();
