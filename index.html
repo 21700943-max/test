@@ -3,7 +3,7 @@
 <head>
   <meta charset="UTF-8">
   <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no">
-  <title>부천성모 스마트 스텝 (Smart-Step) V42</title>
+  <title>부천성모 스마트 스텝 (Smart-Step) V43</title>
   <script src="https://cdnjs.cloudflare.com/ajax/libs/qrcodejs/1.0.0/qrcode.min.js"></script>
   <style>
     :root {
@@ -118,8 +118,8 @@
     .dept-selector { padding: 4px 8px; border-radius: 8px; border: 1px solid var(--border); font-size: 12px; font-weight: 700; color: var(--primary); }
 
     .patient-queue-card { background: #FFFFFF; border: 1.5px solid #CBD5E1; border-radius: 12px; padding: 12px; display: flex; justify-content: space-between; align-items: center; box-shadow: 0 2px 6px rgba(0,0,0,0.04); }
-    .queue-info h4 { font-size: 14px; font-weight: 800; color: var(--primary); }
-    .queue-info p { font-size: 12px; color: var(--text-muted); margin-top: 2px; }
+    .queue-info h4 { font-size: 14px; font-weight: 800; color: var(--primary); display: flex; align-items: center; gap: 6px; }
+    .queue-info p { font-size: 12px; color: var(--text-muted); margin-top: 3px; }
     .queue-actions { display: flex; gap: 6px; }
     .btn-action { padding: 8px 12px; border-radius: 8px; font-size: 12px; font-weight: 800; cursor: pointer; border: none; transition: 0.2s; }
     .btn-complete { background: var(--success); color: #fff; }
@@ -174,6 +174,40 @@
 
     .map-viewport { flex: 1; position: relative; width: 100%; height: 100%; }
     canvas { width: 100%; height: 100%; display: block; }
+
+    /* 도면 우측 하단 자그마한 현재 위치 플로팅 배지 */
+    .map-floating-loc-badge {
+      position: absolute;
+      bottom: 10px;
+      right: 10px;
+      background: rgba(15, 23, 42, 0.85);
+      color: #FFFFFF;
+      backdrop-filter: blur(4px);
+      padding: 5px 10px;
+      border-radius: 20px;
+      font-size: 11px;
+      font-weight: 800;
+      display: flex;
+      align-items: center;
+      gap: 5px;
+      box-shadow: 0 4px 10px rgba(0,0,0,0.18);
+      border: 1px solid rgba(255,255,255,0.15);
+      z-index: 10;
+      pointer-events: none;
+    }
+    .map-floating-dot {
+      width: 7px;
+      height: 7px;
+      border-radius: 50%;
+      background: #E11D48;
+      box-shadow: 0 0 6px #E11D48;
+      animation: pulseDot 1.5s infinite;
+    }
+    @keyframes pulseDot {
+      0% { transform: scale(0.9); opacity: 0.8; }
+      50% { transform: scale(1.3); opacity: 1; }
+      100% { transform: scale(0.9); opacity: 0.8; }
+    }
 
     .guide-box { background: #FEF3C7; border: 1px solid #FCD34D; color: #92400E; padding: 8px 10px; border-radius: 10px; font-size: 12px; font-weight: 700; margin-top: 8px; display: flex; align-items: center; gap: 6px; }
 
@@ -362,7 +396,7 @@
           <span>🏥 부천성모 스마트 관제센터</span>
         </div>
         <div class="build-timestamp" id="dynamicBuildTimestamp">
-          <span>⚡ 실시간 빌드: V42 (대기시간 드롭다운/도면빨강점제거/도면보존)</span>
+          <span>⚡ 실시간 빌드: V43 (현재위치우측하단배지/도면완전보존)</span>
         </div>
       </div>
       <span class="badge">외래 지능형 오케스트레이션</span>
@@ -511,6 +545,11 @@
       </div>
       <div class="map-viewport">
         <canvas id="hospitalMapCanvas"></canvas>
+        <!-- 도면 우측 하단 자그마한 현재 위치 플로팅 배지 -->
+        <div class="map-floating-loc-badge" id="mapFloatingBadge">
+          <span class="map-floating-dot"></span>
+          <span id="mapFloatingLocText">내과 (현재위치)</span>
+        </div>
       </div>
     </div>
 
@@ -594,7 +633,7 @@
     const dateStr = `${now.getFullYear()}.${pad(now.getMonth() + 1)}.${pad(now.getDate())} ${pad(now.getHours())}:${pad(now.getMinutes())}:${pad(now.getSeconds())}`;
     const el = document.getElementById('dynamicBuildTimestamp');
     if (el) {
-      el.innerHTML = `<span>⚡ 실시간 빌드: V42 (${dateStr} KST 대기시간 드롭다운/도면빨강점제거/도면보존)</span>`;
+      el.innerHTML = `<span>⚡ 실시간 빌드: V43 (${dateStr} KST 현재위치우측하단배지/도면완전보존)</span>`;
     }
   }
 
@@ -685,7 +724,7 @@
     }
   }
 
-  // [절대 보존] 1F 및 2F 도면 기하학 (소프트 톤 일체화)
+  // [절대 보존] 1F 및 2F 도면 기하학
   const MAP_GEOMETRY = {
     '1F': {
       departments: [
@@ -1067,7 +1106,7 @@
       container.innerHTML = `
         <div class="patient-queue-card">
           <div class="queue-info">
-            <h4>📢 ${currentPatientData.name} (현재 우리 부서로 이동 중)</h4>
+            <h4>📢 ${currentPatientData.name} <span style="font-size: 11px; background: #DCFCE7; color: #16A34A; padding: 2px 6px; border-radius: 4px;">도착 유입 중</span></h4>
             <p>이전 부서: ${DEPARTMENTS[currentPatientData.currentLoc] ? DEPARTMENTS[currentPatientData.currentLoc].name : '이동 중'} | 순서: ${currentPatientData.activeStepIndex + 1}단계</p>
           </div>
           <div class="queue-actions">
@@ -1172,7 +1211,7 @@
     return 'LOWER';
   }
 
-  // [절대 보존] 도면 렌더링 엔진 (출입문 빨간 점 제거)
+  // [절대 보존] 도면 렌더링 엔진 (큰 핀 마커 제거, 자그마한 우측 하단 배지로 대체)
   function drawHospitalMap() {
     if (!ctx) return;
     const w = canvas.width;
@@ -1264,7 +1303,7 @@
       ctx.restore();
     });
 
-    // 4. 복도 전용 내비게이션 화살표 오버레이 (출입문 빨간 점은 요청에 따라 생략)
+    // 4. 복도 전용 내비게이션 화살표 오버레이
     drawOverlayNavigation(w, h, scaleX, scaleY);
   }
 
@@ -1353,8 +1392,6 @@
 
     if (curDep.floor === targetDep.floor) {
       if (activeFloorView === curDep.floor) {
-        const pinPt = toScreen(curDep.door);
-        drawLocationPin(pinPt.x, pinPt.y, '● 현재위치');
         renderPath(buildCorridorStrictPath(curDep, targetDep));
       }
       return;
@@ -1362,44 +1399,13 @@
 
     if (currentPatientData.subPhase === 'TO_STAIR') {
       if (activeFloorView === curDep.floor) {
-        const pinPt = toScreen(curDep.door);
-        drawLocationPin(pinPt.x, pinPt.y, '● 현재위치');
         renderPath(buildCorridorStrictPath(curDep, stairDep));
       }
     } else if (currentPatientData.subPhase === 'TO_DEPT') {
       if (activeFloorView === targetDep.floor) {
-        const pinPt = toScreen(stairDep.door);
-        drawLocationPin(pinPt.x, pinPt.y, '● 계단출구');
         renderPath(buildCorridorStrictPath(stairDep, targetDep));
       }
     }
-  }
-
-  function drawLocationPin(x, y, text) {
-    ctx.save();
-    ctx.fillStyle = 'rgba(225, 29, 72, 0.25)';
-    ctx.beginPath();
-    ctx.arc(x, y, 26, 0, Math.PI * 2);
-    ctx.fill();
-
-    ctx.fillStyle = '#DC2626';
-    ctx.beginPath();
-    ctx.arc(x, y, 13, 0, Math.PI * 2);
-    ctx.fill();
-    ctx.strokeStyle = '#FFFFFF';
-    ctx.lineWidth = 3;
-    ctx.stroke();
-
-    ctx.fillStyle = '#FFFFFF';
-    ctx.beginPath();
-    ctx.arc(x, y, 4, 0, Math.PI * 2);
-    ctx.fill();
-
-    ctx.fillStyle = '#DC2626';
-    ctx.font = 'bold 13px Pretendard, sans-serif';
-    ctx.textAlign = 'center';
-    ctx.fillText(text, x, y - 30);
-    ctx.restore();
   }
 
   function drawArrowhead(fromX, fromY, toX, toY, color) {
@@ -1443,6 +1449,17 @@
         chip.innerText = `${idx + 1}. ${dep ? dep.name : sKey}`;
         stepBar.appendChild(chip);
       });
+    }
+
+    // 도면 우측 하단 자그마한 플로팅 배지 업데이트
+    const floatingLocText = document.getElementById('mapFloatingLocText');
+    if (floatingLocText && curDep) {
+      if (curDep.floor !== targetDep?.floor && currentPatientData.subPhase === 'TO_DEPT') {
+        const optStair = resolveOptimalStair(curDep, targetDep) === 'UPPER' ? '상단계단' : '하단계단';
+        floatingLocText.innerText = `${targetDep.floor} ${optStair} 출구`;
+      } else {
+        floatingLocText.innerText = `${curDep.floor} ${curDep.name} (현재)`;
+      }
     }
 
     if (targetDep && curDep) {
