@@ -3,7 +3,7 @@
 <head>
   <meta charset="UTF-8">
   <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no">
-  <title>부천성모 스마트 스텝 (Smart-Step) V22</title>
+  <title>부천성모 스마트 스텝 (Smart-Step) V23</title>
   <script src="https://cdnjs.cloudflare.com/ajax/libs/qrcodejs/1.0.0/qrcode.min.js"></script>
   <style>
     :root {
@@ -96,9 +96,14 @@
 
     /* 도면 캔버스 */
     .map-container { flex: 1; background: #FFFFFF; border-radius: 16px; margin-top: 8px; border: 1.5px solid #E2E8F0; position: relative; overflow: hidden; display: flex; flex-direction: column; }
-    .floor-tabs { display: flex; background: #F1F5F9; padding: 3px; border-radius: 10px; margin: 8px; align-self: flex-start; z-index: 5; border: 1px solid #E2E8F0; }
-    .floor-tab { padding: 4px 12px; border-radius: 7px; border: none; font-size: 11px; font-weight: 800; cursor: pointer; background: transparent; color: var(--text-muted); }
-    .floor-tab.active { background: #FFFFFF; color: var(--primary); box-shadow: 0 2px 4px rgba(0,0,0,0.08); }
+    .map-top-bar { display: flex; justify-content: space-between; align-items: center; padding: 6px 8px; background: #F8FAFC; border-bottom: 1px solid #E2E8F0; z-index: 5; }
+    .floor-tabs { display: flex; background: #E2E8F0; padding: 2px; border-radius: 8px; gap: 2px; }
+    .floor-tab { padding: 4px 10px; border-radius: 6px; border: none; font-size: 11px; font-weight: 800; cursor: pointer; background: transparent; color: var(--text-muted); }
+    .floor-tab.active { background: #FFFFFF; color: var(--primary); box-shadow: 0 1px 3px rgba(0,0,0,0.08); }
+
+    .download-btns { display: flex; gap: 4px; }
+    .btn-dl-map { background: #FFFFFF; border: 1px solid #CBD5E1; border-radius: 6px; padding: 3px 7px; font-size: 10px; font-weight: 800; color: #334155; cursor: pointer; transition: 0.2s; display: flex; align-items: center; gap: 3px; }
+    .btn-dl-map:hover { background: #EFF6FF; border-color: var(--primary); color: var(--primary); }
 
     .map-viewport { flex: 1; position: relative; width: 100%; height: 100%; }
     canvas { width: 100%; height: 100%; display: block; }
@@ -135,7 +140,7 @@
           <span>🏥 부천성모 스마트 관제센터</span>
         </div>
         <div class="build-timestamp" id="dynamicBuildTimestamp">
-          <span>⚡ 실시간 빌드: V22 (복도구역정밀추가/통로시각화)</span>
+          <span>⚡ 실시간 빌드: V23 (도면이미지다운로드버튼탑재)</span>
         </div>
       </div>
       <span class="badge">외래 지능형 오케스트레이션</span>
@@ -248,11 +253,17 @@
       <div class="step-bar" id="viewStepBar"></div>
     </div>
 
-    <!-- 1F/2F 복도 도면 뷰어 -->
+    <!-- 1F/2F 복도 도면 뷰어 + 도면 다운로드 버튼 -->
     <div class="map-container">
-      <div class="floor-tabs">
-        <button class="floor-tab active" id="tab1F" onclick="switchFloorDisplay('1F')">1층 도면</button>
-        <button class="floor-tab" id="tab2F" onclick="switchFloorDisplay('2F')">2층 도면</button>
+      <div class="map-top-bar">
+        <div class="floor-tabs">
+          <button class="floor-tab active" id="tab1F" onclick="switchFloorDisplay('1F')">1층 도면</button>
+          <button class="floor-tab" id="tab2F" onclick="switchFloorDisplay('2F')">2층 도면</button>
+        </div>
+        <div class="download-btns">
+          <button class="btn-dl-map" onclick="downloadCurrentMapImage('1F')" title="1층 도면 고해상도 PNG 저장">📷 1F 도면</button>
+          <button class="btn-dl-map" onclick="downloadCurrentMapImage('2F')" title="2층 도면 고해상도 PNG 저장">📷 2F 도면</button>
+        </div>
       </div>
       <div class="map-viewport">
         <canvas id="hospitalMapCanvas"></canvas>
@@ -281,7 +292,7 @@
     const dateStr = `${now.getFullYear()}.${pad(now.getMonth() + 1)}.${pad(now.getDate())} ${pad(now.getHours())}:${pad(now.getMinutes())}:${pad(now.getSeconds())}`;
     const el = document.getElementById('dynamicBuildTimestamp');
     if (el) {
-      el.innerHTML = `<span>⚡ 실시간 빌드: V22 (${dateStr} KST 복도구역정밀추가/통로시각화)</span>`;
+      el.innerHTML = `<span>⚡ 실시간 빌드: V23 (${dateStr} KST 도면이미지다운로드버튼탑재)</span>`;
     }
   }
 
@@ -620,6 +631,24 @@
     drawHospitalMap();
   }
 
+  // [V23 신규 기능] 현재 캔버스에 그려진 도면을 원클릭 PNG 이미지로 내려받기
+  function downloadCurrentMapImage(floorToDownload) {
+    const prevFloor = activeFloorView;
+    switchFloorDisplay(floorToDownload);
+
+    setTimeout(() => {
+      const link = document.createElement('a');
+      link.download = `부천성모병원_${floorToDownload}_도면.png`;
+      link.href = canvas.toDataURL('image/png');
+      link.click();
+
+      // 원래 보던 층수로 복원
+      if (prevFloor !== floorToDownload) {
+        switchFloorDisplay(prevFloor);
+      }
+    }, 120);
+  }
+
   let canvas, ctx;
   function setupCanvas() {
     canvas = document.getElementById('hospitalMapCanvas');
@@ -643,21 +672,17 @@
     return 'LOWER';
   }
 
-  // [V22 신규 기능] 실제 병원 형태의 복도 구역 및 통로 가이드라인 정밀 렌더링
   function drawHospitalCorridors(w, h, scaleY, offsetY) {
     ctx.save();
 
-    // 복도 배경 채움 (밝고 깨끗한 병원 타일 복도 톤)
     ctx.fillStyle = '#F8FAFC';
     ctx.fillRect(0, 0, w, h);
 
-    // 복도 통로 경계선 스타일
     ctx.strokeStyle = '#E2E8F0';
     ctx.lineWidth = 2;
     ctx.fillStyle = '#FFFFFF';
 
     if (activeFloorView === '1F') {
-      // 1층 메인 중앙 복도 (Y: 100 ~ 920, X: 410 ~ 620)
       const mainHallX = 410 * (w / 1000);
       const mainHallY = (80 * scaleY + offsetY) * (h / 1000);
       const mainHallW = 210 * (w / 1000);
@@ -666,7 +691,6 @@
       ctx.fillRect(mainHallX, mainHallY, mainHallW, mainHallH);
       ctx.strokeRect(mainHallX, mainHallY, mainHallW, mainHallH);
 
-      // 1층 동측 초음파실/응급센터 방향 연결 복도
       const eastHallX = 620 * (w / 1000);
       const eastHallY = (100 * scaleY + offsetY) * (h / 1000);
       const eastHallW = 220 * (w / 1000);
@@ -675,7 +699,6 @@
       ctx.strokeRect(eastHallX, eastHallY, eastHallW, eastHallH);
 
     } else {
-      // 2층 'ㄷ'자형 중앙 순환 복도
       const centerHallX = 390 * (w / 1000);
       const centerHallY = (150 * scaleY + offsetY) * (h / 1000);
       const centerHallW = 140 * (w / 1000);
@@ -684,7 +707,6 @@
       ctx.fillRect(centerHallX, centerHallY, centerHallW, centerHallH);
       ctx.strokeRect(centerHallX, centerHallY, centerHallW, centerHallH);
 
-      // 2층 당뇨병센터/비뇨의학과 상단 가로 복도
       const topHallX = 290 * (w / 1000);
       const topHallY = (220 * scaleY + offsetY) * (h / 1000);
       const topHallW = 380 * (w / 1000);
@@ -692,7 +714,6 @@
       ctx.fillRect(topHallX, topHallY, topHallW, topHallH);
       ctx.strokeRect(topHallX, topHallY, topHallW, topHallH);
 
-      // 2층 하단 치과/내과 연결 가로 복도
       const btmHallX = 180 * (w / 1000);
       const btmHallY = (780 * scaleY + offsetY) * (h / 1000);
       const btmHallW = 490 * (w / 1000);
@@ -713,7 +734,7 @@
     const scaleY = 0.92;
     const offsetY = 25;
 
-    // 1. 실제 병원 통로 복도 구역 렌더링
+    // 1. 복도 통로 구역 렌더링
     drawHospitalCorridors(w, h, scaleY, offsetY);
 
     // 2. 부서 박스 렌더링
