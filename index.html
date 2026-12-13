@@ -3,7 +3,7 @@
 <head>
   <meta charset="UTF-8">
   <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no">
-  <title>부천성모 스마트 스텝 (Smart-Step) V37</title>
+  <title>부천성모 스마트 스텝 (Smart-Step) V38</title>
   <script src="https://cdnjs.cloudflare.com/ajax/libs/qrcodejs/1.0.0/qrcode.min.js"></script>
   <style>
     :root {
@@ -136,7 +136,7 @@
           <span>🏥 부천성모 스마트 관제센터</span>
         </div>
         <div class="build-timestamp" id="dynamicBuildTimestamp">
-          <span>⚡ 실시간 빌드: V37 (출입구1:1매핑/진료과색상통일/완벽동선)</span>
+          <span>⚡ 실시간 빌드: V38 (QR시작점고정/수정시시작점리셋/도면불변)</span>
         </div>
       </div>
       <span class="badge">외래 지능형 오케스트레이션</span>
@@ -176,7 +176,7 @@
         <span>환자 성명 및 출발 부서</span>
       </label>
       <div style="display: flex; gap: 8px;">
-        <input type="text" id="patientNameInput" class="input-text" style="flex:1;" value="김성모 환자님" oninput="triggerAutoUpdate()">
+        <input type="text" id="patientNameInput" class="input-text" style="flex:1;" value="김성모 환자님" oninput="onRouteConfigChanged()">
         <select id="startLocSelect" style="flex:1;" onchange="onStartLocChange()">
           <optgroup label="[1층 부서]">
             <option value="1F_EMG" selected>응급의료센터 (출발)</option>
@@ -216,7 +216,7 @@
 
     <div class="form-group">
       <label class="form-label">층간 이동 기본 계단 (1F ⇄ 2F)</label>
-      <select id="stairPreference" onchange="triggerAutoUpdate()">
+      <select id="stairPreference" onchange="onRouteConfigChanged()">
         <option value="AUTO" selected>스마트 최단 거리 계단 자동 선택</option>
         <option value="UPPER">상단 계단 우선 (북측 신속 이동)</option>
         <option value="LOWER">하단 계단 우선 (남측/정문 방향)</option>
@@ -224,7 +224,8 @@
     </div>
 
     <div class="qr-result-box" id="qrResultBox">
-      <p style="font-size: 13px; font-weight: 800; color: var(--primary); margin-bottom: 6px;">환자 휴대폰 카메라로 즉시 스캔하세요</p>
+      <p style="font-size: 13px; font-weight: 800; color: var(--primary); margin-bottom: 2px;">환자 휴대폰 카메라로 즉시 스캔하세요</p>
+      <p style="font-size: 11px; color: #16A34A; font-weight: 700; margin-bottom: 6px;">✓ 항상 최초 시작점(1단계)으로 안전하게 연결됩니다</p>
       <div id="qrcode"></div>
       <p id="qrUrlText" class="qr-url-desc"></p>
     </div>
@@ -284,7 +285,7 @@
     const dateStr = `${now.getFullYear()}.${pad(now.getMonth() + 1)}.${pad(now.getDate())} ${pad(now.getHours())}:${pad(now.getMinutes())}:${pad(now.getSeconds())}`;
     const el = document.getElementById('dynamicBuildTimestamp');
     if (el) {
-      el.innerHTML = `<span>⚡ 실시간 빌드: V37 (${dateStr} KST 출입구1:1매핑/진료과색상통일)</span>`;
+      el.innerHTML = `<span>⚡ 실시간 빌드: V38 (${dateStr} KST QR시작점고정/수정시시작점리셋)</span>`;
     }
   }
 
@@ -307,7 +308,7 @@
     '1F_EMG': 5
   };
 
-  // 1F 및 2F 도면 기하학 (진료과 색상 완전 통일: #E2E8F0 및 #CBD5E1 소프트 톤)
+  // [절대 보존] 1F 및 2F 도면 기하학 (진료과 색상 통일: #E2E8F0 및 #CBD5E1 소프트 톤)
   const MAP_GEOMETRY = {
     '1F': {
       departments: [
@@ -366,7 +367,7 @@
     }
   };
 
-  // 사용자 제공 [빨강 동그라미] 실제 출입문 좌표 100% 일치 매핑
+  // [절대 보존] 사용자 제공 [빨강 동그라미] 실제 출입문 좌표 100% 일치 매핑
   const DEPARTMENTS = {
     // [1층] 메인 복도선: X = 500
     '1F_RAD':      { name: '영상의학팀', floor: '1F', door: {x: 390, y: 360}, waypoint: {x: 500, y: 360} },
@@ -446,7 +447,12 @@
       const stopsArr = params.get('stops').split(',').filter(Boolean);
       if (stopsArr.length > 0) currentPatientData.stops = stopsArr;
     }
-    if (params.has('step')) currentPatientData.activeStepIndex = parseInt(params.get('step')) || 0;
+    // 환자가 QR로 진입할 경우 항상 시작점(0단계)에서 시작하도록 보장
+    if (params.has('step')) {
+      currentPatientData.activeStepIndex = parseInt(params.get('step')) || 0;
+    } else {
+      currentPatientData.activeStepIndex = 0;
+    }
     if (params.has('stair')) currentPatientData.stairPref = params.get('stair');
   }
 
@@ -473,6 +479,7 @@
     const newStart = document.getElementById('startLocSelect').value;
     currentPatientData.startLoc = newStart;
     currentPatientData.currentLoc = newStart;
+    currentPatientData.activeStepIndex = 0;
     currentPatientData.subPhase = 'TO_STAIR';
     const dep = DEPARTMENTS[newStart];
     if (dep) activeFloorView = dep.floor;
@@ -496,7 +503,7 @@
 
     row.innerHTML = `
       <div class="stop-num">${idx + 1}</div>
-      <select class="stop-select" onchange="triggerAutoUpdate()">
+      <select class="stop-select" onchange="onRouteConfigChanged()">
         ${DEP_OPTIONS_HTML}
       </select>
       <span class="wait-badge ${isLong ? 'long' : ''}">⏳ 대기 ${wait}분</span>
@@ -510,7 +517,7 @@
 
   function addStopStep() {
     createStopRow('2F_DIA', document.querySelectorAll('.stop-item').length);
-    triggerAutoUpdate();
+    onRouteConfigChanged();
   }
 
   function removeStopRow(btn) {
@@ -520,7 +527,7 @@
     }
     btn.parentElement.remove();
     refreshStopNumbers();
-    triggerAutoUpdate();
+    onRouteConfigChanged();
   }
 
   function refreshStopNumbers() {
@@ -529,15 +536,22 @@
     });
   }
 
+  // 동선 설정(방문 부서 추가/삭제/변경 등)이 발생했을 때 호출: 항상 시작점으로 복귀
+  function onRouteConfigChanged() {
+    // 사용자의 명시적 규칙: 동선 수정이나 부서 추가 시 반드시 시작점으로 리셋
+    currentPatientData.activeStepIndex = 0;
+    currentPatientData.currentLoc = currentPatientData.startLoc;
+    currentPatientData.subPhase = 'TO_STAIR';
+
+    const startDep = DEPARTMENTS[currentPatientData.startLoc];
+    if (startDep) activeFloorView = startDep.floor;
+
+    triggerAutoUpdate();
+  }
+
   function triggerAutoUpdate() {
     currentPatientData.name = document.getElementById('patientNameInput').value || '환자님';
     currentPatientData.startLoc = document.getElementById('startLocSelect').value;
-
-    if (currentPatientData.activeStepIndex === 0) {
-      currentPatientData.currentLoc = currentPatientData.startLoc;
-      const startDep = DEPARTMENTS[currentPatientData.startLoc];
-      if (startDep) activeFloorView = startDep.floor;
-    }
     currentPatientData.stairPref = document.getElementById('stairPreference').value;
 
     const selects = document.querySelectorAll('.stop-select');
@@ -586,8 +600,8 @@
       currentPatientData.stops[1] = temp;
 
       initStopsUI();
-      triggerAutoUpdate();
-      speakMessage("지능형 동선 최적화로 대기시간이 짧은 부서가 1번 순서로 재배열되었습니다.");
+      onRouteConfigChanged();
+      speakMessage("지능형 동선 최적화로 대기시간이 짧은 부서가 1번 순서로 재배열되었습니다. 시작 지점부터 안내를 시작합니다.");
     }
   }
 
@@ -646,19 +660,21 @@
       currentPatientData.stops[curIdx + 1] = temp;
 
       initStopsUI();
-      triggerAutoUpdate();
+      onRouteConfigChanged();
       alert('환자의 순서가 변경되어 대기가 적은 다음 부서로 먼저 이동하도록 업데이트되었습니다.');
     } else {
       alert('더 이상 변경할 다음 방문 부서가 없습니다.');
     }
   }
 
+  // [핵심] QR 코드는 언제나 최초 시작점(step=0) 고정으로 생성하여 폰 스캔 에러를 원천 차단
   function generateSmartQR() {
     const qrcodeDiv = document.getElementById('qrcode');
     qrcodeDiv.innerHTML = '';
 
     const baseUri = window.location.origin + window.location.pathname;
-    const targetUrl = `${baseUri}?p=${encodeURIComponent(currentPatientData.name)}&start=${currentPatientData.startLoc}&stops=${currentPatientData.stops.join(',')}&step=${currentPatientData.activeStepIndex}&stair=${currentPatientData.stairPref}`;
+    // 항상 step=0 으로 고정 생성
+    const targetUrl = `${baseUri}?p=${encodeURIComponent(currentPatientData.name)}&start=${currentPatientData.startLoc}&stops=${currentPatientData.stops.join(',')}&step=0&stair=${currentPatientData.stairPref}`;
 
     new QRCode(qrcodeDiv, {
       text: targetUrl,
@@ -704,6 +720,7 @@
     return 'LOWER';
   }
 
+  // [절대 보존] 도면 렌더링 엔진
   function drawHospitalMap() {
     if (!ctx) return;
     const w = canvas.width;
@@ -816,7 +833,7 @@
     drawOverlayNavigation(w, h, scaleX, scaleY);
   }
 
-  // 복도 중심선만을 따라 꺾여 이동하는 순수 복도 라우팅 엔진
+  // [절대 보존] 복도 중심선만을 따라 꺾여 이동하는 순수 복도 라우팅 엔진
   function drawOverlayNavigation(w, h, scaleX, scaleY) {
     const curDep = DEPARTMENTS[currentPatientData.currentLoc];
     const targetKey = currentPatientData.stops[currentPatientData.activeStepIndex];
@@ -1054,6 +1071,7 @@
 
     renderAll();
     updateConsoleView();
+    // 진행 상황이 바뀌더라도 QR 코드는 시작점 보존
     generateSmartQR();
     speakCurrentGuide();
   }
