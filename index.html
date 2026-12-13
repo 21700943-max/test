@@ -3,7 +3,7 @@
 <head>
   <meta charset="UTF-8">
   <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no">
-  <title>부천성모 스마트 스텝 (Smart-Step) V16</title>
+  <title>부천성모 스마트 스텝 (Smart-Step) V17</title>
   <script src="https://cdnjs.cloudflare.com/ajax/libs/qrcodejs/1.0.0/qrcode.min.js"></script>
   <style>
     :root {
@@ -280,18 +280,16 @@
 </div>
 
 <script>
-  // 실시간 빌드 시각 자동 표기 함수
   function updateBuildTimestamp() {
     const now = new Date();
     const pad = n => n.toString().padStart(2, '0');
     const dateStr = `${now.getFullYear()}.${pad(now.getMonth() + 1)}.${pad(now.getDate())} ${pad(now.getHours())}:${pad(now.getMinutes())}:${pad(now.getSeconds())}`;
     const el = document.getElementById('dynamicBuildTimestamp');
     if (el) {
-      el.innerHTML = `<span>⚡ 실시간 빌드: V16 (${dateStr} KST 딥그린휴머노이드컬러/고대비)</span>`;
+      el.innerHTML = `<span>⚡ 실시간 빌드: V17 (${dateStr} KST 실도면레이아웃완전일치/정적딥그린화살표)</span>`;
     }
   }
 
-  // 부서별 대기시간
   const WAIT_TIMES = {
     '2F_INJ': 25,
     '1F_BLD': 5,
@@ -311,39 +309,44 @@
     '1F_EMG': 5
   };
 
-  // 실도면 기준 정렬 좌표계
-  const STAIR_UP_X = 430, STAIR_UP_Y = 235;
-  const STAIR_DN_X = 430, STAIR_DN_Y = 570;
-  const MAIN_HALLWAY_X = 480;
+  // 실도면 기준 공통 계단 및 복도 좌표
+  const STAIR_UP_X = 430, STAIR_UP_Y = 115;
+  const STAIR_DN_X = 430, STAIR_DN_Y = 560;
+  const MAIN_HALLWAY_X = 485;
 
+  // [중요] 사용자가 수정한 도면 이미지 레이아웃 1:1 정밀 반영 좌표계
   const DEPARTMENTS = {
-    // 1층 부서
-    '1F_REG':  { name: '정문/안내',   floor: '1F', x: 500, y: 920, w: 120, h: 40,  color: '#F1F5F9' },
-    '1F_RAD':  { name: '영상의학팀',   floor: '1F', x: 220, y: 440, w: 330, h: 560, color: '#84CC16', isZone: true, sub: '(CT, MRI, 일반촬영)' },
-    '1F_BLD':  { name: '채혈실',       floor: '1F', x: 565, y: 495, w: 75,  h: 80,  color: '#CBD5E1' },
-    '1F_EMG':  { name: '응급의료센터', floor: '1F', x: 760, y: 510, w: 310, h: 360, color: '#E2E8F0', isZone: true },
-    '1F_US':   { name: '초음파실',     floor: '1F', x: 865, y: 300, w: 110, h: 55,  color: '#CBD5E1' },
-    '1F_REF':  { name: '진료협력센터', floor: '1F', x: 660, y: 725, w: 110, h: 55,  color: '#CBD5E1' },
-    '1F_PHA':  { name: '약국',         floor: '1F', x: 200, y: 800, w: 160, h: 180, color: '#CBD5E1' },
+    // 1층 도면 레이아웃 (사용자 수정 사진 완벽 일치)
+    '1F_RAD':  { name: '영상의학팀',   floor: '1F', x: 215, y: 370, w: 370, h: 630, color: '#84CC16', isZone: true, sub: '(일반촬영실, 혈관조영실, CT실, MRI실)' },
     '1F_STAIR_UP': { name: '상단계단', floor: '1F', x: STAIR_UP_X, y: STAIR_UP_Y },
     '1F_STAIR_DN': { name: '하단계단', floor: '1F', x: STAIR_DN_X, y: STAIR_DN_Y },
+    '1F_US':   { name: '초음파실',     floor: '1F', x: 900, y: 130, w: 120, h: 140, color: '#E2E8F0' },
+    '1F_BLD':  { name: '채혈실',       floor: '1F', x: 580, y: 440, w: 70,  h: 120, color: '#CBD5E1' },
+    '1F_EMG':  { name: '응급의료센터', floor: '1F', x: 790, y: 460, w: 340, h: 460, color: '#E2E8F0', isZone: true },
+    '1F_REF':  { name: '진료협력센터', floor: '1F', x: 705, y: 745, w: 160, h: 70,  color: '#CBD5E1' },
+    '1F_PHA':  { name: '약국',         floor: '1F', x: 155, y: 840, w: 255, h: 260, color: '#E2E8F0' },
+    '1F_REG':  { name: '정문출입구',   floor: '1F', x: 500, y: 955, w: 120, h: 35,  color: '#F8FAFC' },
 
-    // 2층 부서
-    '2F_DENT': { name: '치과',         floor: '2F', x: 180, y: 775, w: 115, h: 190, color: '#E2E8F0' },
-    '2F_NS_N': { name: '신경과',       floor: '2F', x: 265, y: 715, w: 46,  h: 75,  color: '#CBD5E1' },
-    '2F_NS_S': { name: '신경외과',     floor: '2F', x: 325, y: 835, w: 145, h: 75,  color: '#E2E8F0' },
-    '2F_MED':  { name: '내과',         floor: '2F', x: 560, y: 835, w: 300, h: 75,  color: '#1D4ED8', isZone: true },
-    '2F_PSY':  { name: '정신건강의학과', floor: '2F', x: 785, y: 835, w: 125, h: 75,  color: '#E2E8F0' },
-    '2F_INJ':  { name: '주사실',       floor: '2F', x: 280, y: 550, w: 140, h: 65,  color: '#CBD5E1' },
-    '2F_PED':  { name: '소아청소년과', floor: '2F', x: 280, y: 465, w: 140, h: 65,  color: '#E2E8F0' },
-    '2F_OBGY': { name: '산부인과',     floor: '2F', x: 140, y: 410, w: 120, h: 175, color: '#E2E8F0' },
-    '2F_DIA':  { name: '당뇨병센터',   floor: '2F', x: 310, y: 170, w: 140, h: 80,  color: '#E2E8F0' },
-    '2F_URO':  { name: '비뇨의학과',   floor: '2F', x: 760, y: 355, w: 310, h: 85,  color: '#E2E8F0' },
-    '2F_OS':   { name: '정형외과',     floor: '2F', x: 760, y: 450, w: 310, h: 85,  color: '#E2E8F0' },
-    '2F_PARK': { name: '하늘공원',     floor: '2F', x: 760, y: 580, w: 310, h: 145, color: '#E2E8F0' },
-    '2F_VAS':  { name: '혈관센터',     floor: '2F', x: 560, y: 535, w: 65,  h: 200, color: '#CBD5E1' },
-    '2F_STAIR_UP': { name: '상단계단', floor: '2F', x: STAIR_UP_X, y: STAIR_UP_Y },
-    '2F_STAIR_DN': { name: '하단계단', floor: '2F', x: STAIR_DN_X, y: STAIR_DN_Y }
+    // 2층 도면 레이아웃 (사용자 수정 사진 완벽 일치)
+    '2F_DIA':  { name: '당뇨병센터',   floor: '2F', x: 245, y: 160, w: 115, h: 150, color: '#E2E8F0' },
+    '2F_STAIR_UP': { name: '상단계단', floor: '2F', x: 340, y: 200 },
+
+    '2F_URO':  { name: '비뇨의학과',   floor: '2F', x: 790, y: 260, w: 250, h: 100, color: '#E2E8F0' },
+
+    '2F_OBGY': { name: '산부인과',     floor: '2F', x: 110, y: 410, w: 95,  h: 200, color: '#E2E8F0' },
+    '2F_PED':  { name: '소아청소년과', floor: '2F', x: 220, y: 470, w: 115, h: 75,  color: '#E2E8F0' },
+    '2F_INJ':  { name: '주사실',       floor: '2F', x: 220, y: 590, w: 115, h: 120, color: '#CBD5E1' },
+    '2F_STAIR_DN': { name: '하단계단', floor: '2F', x: 340, y: 590 },
+
+    '2F_VAS':  { name: '혈관·뇌혈관센터', floor: '2F', x: 595, y: 550, w: 125, h: 250, color: '#CBD5E1' },
+    '2F_OS':   { name: '정형외과',     floor: '2F', x: 790, y: 445, w: 250, h: 95,  color: '#E2E8F0' },
+    '2F_PARK': { name: '하늘공원',     floor: '2F', x: 790, y: 590, w: 250, h: 165, color: '#E2E8F0' },
+
+    '2F_DENT': { name: '치과',         floor: '2F', x: 140, y: 830, w: 95,  h: 220, color: '#E2E8F0' },
+    '2F_NS_N': { name: '신경과',       floor: '2F', x: 255, y: 760, w: 115, h: 80,  color: '#CBD5E1' },
+    '2F_NS_S': { name: '신경외과',     floor: '2F', x: 255, y: 895, w: 115, h: 85,  color: '#E2E8F0' },
+    '2F_MED':  { name: '내과',         floor: '2F', x: 445, y: 895, w: 240, h: 85,  color: '#1D4ED8', isZone: true },
+    '2F_PSY':  { name: '정신건강의학과', floor: '2F', x: 625, y: 895, w: 100, h: 85,  color: '#E2E8F0' }
   };
 
   const DEP_OPTIONS_HTML = `
@@ -354,7 +357,7 @@
       <option value="1F_US">초음파실</option>
       <option value="1F_REF">진료협력센터</option>
       <option value="1F_PHA">약국</option>
-      <option value="1F_REG">정문 안내데스크</option>
+      <option value="1F_REG">정문출입구</option>
     </optgroup>
     <optgroup label="[2층 부서]">
       <option value="2F_INJ">주사실 (대기 약 25분)</option>
@@ -368,7 +371,7 @@
       <option value="2F_OS">정형외과</option>
       <option value="2F_URO">비뇨의학과</option>
       <option value="2F_PSY">정신건강의학과</option>
-      <option value="2F_VAS">혈관센터</option>
+      <option value="2F_VAS">혈관·뇌혈관센터</option>
     </optgroup>
   `;
 
@@ -383,8 +386,6 @@
   };
 
   let activeFloorView = '1F';
-  let animationOffset = 0;
-  let animFrameId = null;
 
   function parseUrlParams() {
     const params = new URLSearchParams(window.location.search);
@@ -418,7 +419,6 @@
     checkWaitTimeRecommendation();
     updateConsoleView();
     renderAll();
-    startPathAnimation();
   });
 
   function onStartLocChange() {
@@ -646,17 +646,6 @@
     drawHospitalMap();
   }
 
-  // 부드럽고 천천히 흐르는 속도 (0.28)
-  function startPathAnimation() {
-    if (animFrameId) cancelAnimationFrame(animFrameId);
-    function loop() {
-      animationOffset = (animationOffset + 0.28) % 28;
-      drawHospitalMap();
-      animFrameId = requestAnimationFrame(loop);
-    }
-    loop();
-  }
-
   function resolveOptimalStair(curDep, targetDep) {
     if (currentPatientData.stairPref === 'UPPER') return 'UPPER';
     if (currentPatientData.stairPref === 'LOWER') return 'LOWER';
@@ -687,13 +676,13 @@
 
       ctx.fillStyle = dep.color || '#E2E8F0';
       ctx.strokeStyle = '#94A3B8';
-      ctx.lineWidth = 2;
+      ctx.lineWidth = 1.8;
       ctx.beginPath();
       ctx.roundRect(rx, ry, rw, rh, 6);
       ctx.fill();
       ctx.stroke();
 
-      let fontSize = Math.min(rw / (dep.name.length * 1.15), rh * 0.42, 19);
+      let fontSize = Math.min(rw / (dep.name.length * 1.12), rh * 0.45, 17);
       if (fontSize < 10) fontSize = 10;
       ctx.font = `bold ${fontSize}px Pretendard, sans-serif`;
       ctx.fillStyle = (dep.color === '#1D4ED8' || dep.color === '#84CC16') ? '#FFFFFF' : '#1E293B';
@@ -702,16 +691,19 @@
       ctx.fillText(dep.name, dep.x * (w / 1000), dep.y * (h / 1000));
 
       if (dep.sub) {
-        ctx.font = `normal ${Math.max(fontSize * 0.65, 9)}px sans-serif`;
+        ctx.font = `normal ${Math.max(fontSize * 0.58, 8.5)}px sans-serif`;
         ctx.fillText(dep.sub, dep.x * (w / 1000), (dep.y + 18) * (h / 1000));
       }
     });
 
     // 계단 아이콘
-    drawStairIcon(STAIR_UP_X * (w / 1000), STAIR_UP_Y * (h / 1000), '상단계단');
-    drawStairIcon(STAIR_DN_X * (w / 1000), STAIR_DN_Y * (h / 1000), '하단계단');
+    const stairUpCoord = (activeFloorView === '1F') ? {x: STAIR_UP_X, y: STAIR_UP_Y} : {x: 340, y: 200};
+    const stairDnCoord = (activeFloorView === '1F') ? {x: STAIR_DN_X, y: STAIR_DN_Y} : {x: 340, y: 590};
 
-    // 딥 에메랄드 그린 휴머노이드 화살표 동선 그리기
+    drawStairIcon(stairUpCoord.x * (w / 1000), stairUpCoord.y * (h / 1000), '상단계단');
+    drawStairIcon(stairDnCoord.x * (w / 1000), stairDnCoord.y * (h / 1000), '하단계단');
+
+    // 딥 에메랄드 그린 완전 고체(Solid) 정적 화살표 동선 그리기
     drawStepWisePath(w, h);
   }
 
@@ -719,26 +711,26 @@
     ctx.fillStyle = '#F8FAFC';
     ctx.strokeStyle = '#64748B';
     ctx.lineWidth = 1.5;
-    ctx.strokeRect(x - 26, y - 32, 52, 64);
+    ctx.strokeRect(x - 22, y - 28, 44, 56);
     ctx.fillStyle = '#475569';
-    ctx.font = 'bold 12px sans-serif';
+    ctx.font = 'bold 11px sans-serif';
     ctx.textAlign = 'center';
-    ctx.fillText('🪜', x, y - 6);
-    ctx.fillText(label, x, y + 16);
+    ctx.fillText('🪜', x, y - 5);
+    ctx.fillText(label, x, y + 14);
   }
 
   function drawRedCurrentLocationMarker(x, y, labelText) {
     ctx.fillStyle = 'rgba(225, 29, 72, 0.25)';
     ctx.beginPath();
-    ctx.arc(x, y, 28, 0, Math.PI * 2);
+    ctx.arc(x, y, 26, 0, Math.PI * 2);
     ctx.fill();
 
     ctx.fillStyle = '#DC2626';
     ctx.beginPath();
-    ctx.arc(x, y, 14, 0, Math.PI * 2);
+    ctx.arc(x, y, 13, 0, Math.PI * 2);
     ctx.fill();
     ctx.strokeStyle = '#FFFFFF';
-    ctx.lineWidth = 3.5;
+    ctx.lineWidth = 3;
     ctx.stroke();
 
     ctx.fillStyle = '#FFFFFF';
@@ -749,19 +741,19 @@
     ctx.fillStyle = '#DC2626';
     ctx.font = 'bold 13px Pretendard, sans-serif';
     ctx.textAlign = 'center';
-    ctx.fillText(labelText || '● 현재위치', x, y - 32);
+    ctx.fillText(labelText || '● 현재위치', x, y - 30);
   }
 
-  // 휴머노이드 딥그린 대형 화살표 머리(Arrowhead) 렌더링
+  // 딥그린 완전 일체형 볼드 화살표 머리(Arrowhead) 렌더링
   function drawArrowhead(fromX, fromY, toX, toY, color) {
-    const headlen = 24;
+    const headlen = 22;
     const angle = Math.atan2(toY - fromY, toX - fromX);
     const arrowColor = color || '#047857';
 
     ctx.save();
     ctx.fillStyle = arrowColor;
     ctx.strokeStyle = '#FFFFFF';
-    ctx.lineWidth = 3.5;
+    ctx.lineWidth = 3;
     ctx.beginPath();
     ctx.moveTo(toX, toY);
     ctx.lineTo(toX - headlen * Math.cos(angle - Math.PI / 5.5), toY - headlen * Math.sin(angle - Math.PI / 5.5));
@@ -773,7 +765,7 @@
     ctx.restore();
   }
 
-  // 딥 에메랄드 그린 (#047857) 고대비 선명 동선 렌더링
+  // 정적 실선 딥그린 화살표 (선과 머리 색상 100% 동일 일치)
   function drawStepWisePath(w, h) {
     const curDep = DEPARTMENTS[currentPatientData.currentLoc];
     const targetKey = currentPatientData.stops[currentPatientData.activeStepIndex];
@@ -781,30 +773,35 @@
     if (!curDep || !targetDep) return;
 
     const optStairType = resolveOptimalStair(curDep, targetDep);
-    const stairX = (optStairType === 'UPPER' ? STAIR_UP_X : STAIR_DN_X) * (w / 1000);
-    const stairY = (optStairType === 'UPPER' ? STAIR_UP_Y : STAIR_DN_Y) * (h / 1000);
+    let stairX, stairY;
 
-    // 환자 시인성 최적화: 딥 에메랄드 그린 (#047857), 굵기 8.5px
+    if (activeFloorView === '1F') {
+      stairX = (optStairType === 'UPPER' ? STAIR_UP_X : STAIR_DN_X) * (w / 1000);
+      stairY = (optStairType === 'UPPER' ? STAIR_UP_Y : STAIR_DN_Y) * (h / 1000);
+    } else {
+      stairX = 340 * (w / 1000);
+      stairY = (optStairType === 'UPPER' ? 200 : 590) * (h / 1000);
+    }
+
+    // 선과 머리 색상 완벽 통일: 딥 에메랄드 그린 (#047857), 굵기 7.5px 실선
     const PATH_COLOR = '#047857';
-    ctx.lineWidth = 8.5;
+    ctx.lineWidth = 7.5;
     ctx.strokeStyle = PATH_COLOR;
     ctx.lineCap = 'round';
     ctx.lineJoin = 'round';
+    ctx.setLineDash([]); // 애니메이션 및 점선 제거 -> 완전한 솔리드 실선 화살표
 
     // 1. 같은 층 이동
     if (curDep.floor === targetDep.floor) {
       if (activeFloorView === curDep.floor) {
         drawRedCurrentLocationMarker(curDep.x * (w / 1000), curDep.y * (h / 1000), '● 현재위치');
 
-        ctx.setLineDash([14, 8]);
-        ctx.lineDashOffset = -animationOffset;
         ctx.beginPath();
         ctx.moveTo(curDep.x * (w / 1000), curDep.y * (h / 1000));
         ctx.lineTo(MAIN_HALLWAY_X * (w / 1000), curDep.y * (h / 1000));
         ctx.lineTo(MAIN_HALLWAY_X * (w / 1000), targetDep.y * (h / 1000));
         ctx.lineTo(targetDep.x * (w / 1000), targetDep.y * (h / 1000));
         ctx.stroke();
-        ctx.setLineDash([]);
 
         drawArrowhead(MAIN_HALLWAY_X * (w / 1000), targetDep.y * (h / 1000), targetDep.x * (w / 1000), targetDep.y * (h / 1000), PATH_COLOR);
       }
@@ -817,15 +814,12 @@
       if (activeFloorView === curDep.floor) {
         drawRedCurrentLocationMarker(curDep.x * (w / 1000), curDep.y * (h / 1000), '● 현재위치');
 
-        ctx.setLineDash([14, 8]);
-        ctx.lineDashOffset = -animationOffset;
         ctx.beginPath();
         ctx.moveTo(curDep.x * (w / 1000), curDep.y * (h / 1000));
         ctx.lineTo(MAIN_HALLWAY_X * (w / 1000), curDep.y * (h / 1000));
         ctx.lineTo(MAIN_HALLWAY_X * (w / 1000), stairY);
         ctx.lineTo(stairX, stairY);
         ctx.stroke();
-        ctx.setLineDash([]);
 
         drawArrowhead(MAIN_HALLWAY_X * (w / 1000), stairY, stairX, stairY, PATH_COLOR);
       }
@@ -835,15 +829,12 @@
       if (activeFloorView === targetDep.floor) {
         drawRedCurrentLocationMarker(stairX, stairY, '● 현재위치 (계단출구)');
 
-        ctx.setLineDash([14, 8]);
-        ctx.lineDashOffset = -animationOffset;
         ctx.beginPath();
         ctx.moveTo(stairX, stairY);
         ctx.lineTo(MAIN_HALLWAY_X * (w / 1000), stairY);
         ctx.lineTo(MAIN_HALLWAY_X * (w / 1000), targetDep.y * (h / 1000));
         ctx.lineTo(targetDep.x * (w / 1000), targetDep.y * (h / 1000));
         ctx.stroke();
-        ctx.setLineDash([]);
 
         drawArrowhead(MAIN_HALLWAY_X * (w / 1000), targetDep.y * (h / 1000), targetDep.x * (w / 1000), targetDep.y * (h / 1000), PATH_COLOR);
       }
