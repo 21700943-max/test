@@ -3,7 +3,7 @@
 <head>
   <meta charset="UTF-8">
   <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no">
-  <title>부천성모 스마트 스텝 (Smart-Step) V24</title>
+  <title>부천성모 스마트 스텝 (Smart-Step) V25</title>
   <script src="https://cdnjs.cloudflare.com/ajax/libs/qrcodejs/1.0.0/qrcode.min.js"></script>
   <style>
     :root {
@@ -140,7 +140,7 @@
           <span>🏥 부천성모 스마트 관제센터</span>
         </div>
         <div class="build-timestamp" id="dynamicBuildTimestamp">
-          <span>⚡ 실시간 빌드: V24 (복도정밀반영/복도전용주행)</span>
+          <span>⚡ 실시간 빌드: V25 (일체형복도/계단정밀재정렬)</span>
         </div>
       </div>
       <span class="badge">외래 지능형 오케스트레이션</span>
@@ -292,7 +292,7 @@
     const dateStr = `${now.getFullYear()}.${pad(now.getMonth() + 1)}.${pad(now.getDate())} ${pad(now.getHours())}:${pad(now.getMinutes())}:${pad(now.getSeconds())}`;
     const el = document.getElementById('dynamicBuildTimestamp');
     if (el) {
-      el.innerHTML = `<span>⚡ 실시간 빌드: V24 (${dateStr} KST 복도정밀반영/복도전용주행)</span>`;
+      el.innerHTML = `<span>⚡ 실시간 빌드: V25 (${dateStr} KST 일체형복도/계단정밀재정렬)</span>`;
     }
   }
 
@@ -315,15 +315,15 @@
     '1F_EMG': 5
   };
 
-  // 1층 및 2층 실제 복도 정밀 중심선 좌표계
-  const C1_MAIN_X = 500; // 1층 메인 종단 복도선
-  const C2_MAIN_X = 450; // 2층 메인 종단 복도선
+  // 복도 중심선 및 도면 정밀 좌표계
+  const C1_MAIN_X = 500;
+  const C2_MAIN_X = 450;
 
   const DEPARTMENTS = {
     // 1층 도면
     '1F_RAD':  { name: '영상의학팀',   floor: '1F', x: 215, y: 350, w: 370, h: 580, color: '#84CC16', isZone: true, sub: '(일반촬영실, 혈관조영실, CT실, MRI실)', door: {x: 420, y: 350} },
-    '1F_STAIR_UP': { name: '상단계단', floor: '1F', x: 430, y: 130, door: {x: 500, y: 130} },
-    '1F_STAIR_DN': { name: '하단계단', floor: '1F', x: 430, y: 520, door: {x: 500, y: 520} },
+    '1F_STAIR_UP': { name: '상단계단', floor: '1F', x: 420, y: 130, door: {x: 500, y: 130} },
+    '1F_STAIR_DN': { name: '하단계단', floor: '1F', x: 420, y: 520, door: {x: 500, y: 520} },
     '1F_US':   { name: '초음파실',     floor: '1F', x: 900, y: 140, w: 120, h: 130, color: '#E2E8F0', door: {x: 840, y: 140} },
     '1F_BLD':  { name: '채혈실',       floor: '1F', x: 580, y: 420, w: 70,  h: 110, color: '#CBD5E1', door: {x: 550, y: 420} },
     '1F_EMG':  { name: '응급의료센터', floor: '1F', x: 790, y: 440, w: 340, h: 430, color: '#E2E8F0', isZone: true, door: {x: 620, y: 440} },
@@ -670,79 +670,95 @@
     return 'LOWER';
   }
 
-  // [V24 핵심] 사용자가 주황색으로 표시한 복도 구조를 은은하고 세련된 프리미엄 바닥재로 렌더링
-  function drawHospitalCorridors(w, h, scaleY, offsetY) {
+  // [V25 핵심] 사각형 분할을 없애고 단일 통합 폴리곤으로 한 덩어리 복도 렌더링
+  function drawUnifiedHospitalCorridors(w, h, scaleY, offsetY) {
     ctx.save();
 
-    // 건축 도면 배경
+    // 건축 도면 바탕
     ctx.fillStyle = '#FFFFFF';
     ctx.fillRect(0, 0, w, h);
 
-    // 복도 바닥재 스타일 (은은하고 세련된 소프트 인테리어 톤)
-    ctx.fillStyle = '#F8FAFC';
-    ctx.strokeStyle = '#E2E8F0';
-    ctx.lineWidth = 1.8;
-
     const toX = x => x * (w / 1000);
     const toY = y => (y * scaleY + offsetY) * (h / 1000);
-    const toW = val => val * (w / 1000);
-    const toH = val => (val * scaleY) * (h / 1000);
+
+    ctx.fillStyle = '#F8FAFC';
+    ctx.strokeStyle = '#E2E8F0';
+    ctx.lineWidth = 2;
+    ctx.lineJoin = 'round';
+
+    ctx.beginPath();
 
     if (activeFloorView === '1F') {
-      // 1층 주황색 복도 1:1 완벽 매핑
-      // 1) 중앙 남북 메인 복도
-      ctx.fillRect(toX(455), toY(80), toW(90), toH(760));
-      ctx.strokeRect(toX(455), toY(80), toW(90), toH(760));
+      // 1층 일체형 복도 윤곽선 패스 (한 덩어리 폴리곤)
+      ctx.moveTo(toX(455), toY(80));
+      ctx.lineTo(toX(545), toY(80));
+      ctx.lineTo(toX(545), toY(115));
+      ctx.lineTo(toX(845), toY(115));
+      ctx.lineTo(toX(845), toY(165));
+      ctx.lineTo(toX(545), toY(165));
+      ctx.lineTo(toX(545), toY(395));
+      ctx.lineTo(toX(615), toY(395));
+      ctx.lineTo(toX(615), toY(445));
+      ctx.lineTo(toX(545), toY(445));
+      ctx.lineTo(toX(545), toY(735));
+      ctx.lineTo(toX(955), toY(735));
+      ctx.lineTo(toX(955), toY(785));
+      ctx.lineTo(toX(625), toY(785));
+      ctx.lineTo(toX(625), toY(735));
+      ctx.lineTo(toX(545), toY(735));
+      ctx.lineTo(toX(545), toY(870));
+      ctx.lineTo(toX(455), toY(870));
+      ctx.lineTo(toX(455), toY(785));
+      ctx.lineTo(toX(280), toY(785));
+      ctx.lineTo(toX(280), toY(735));
+      ctx.lineTo(toX(455), toY(735));
+      ctx.closePath();
 
-      // 2) 초음파실 진입 상단 횡단 복도
-      ctx.fillRect(toX(545), toY(115), toW(300), toH(50));
-      ctx.strokeRect(toX(545), toY(115), toW(300), toH(50));
+      ctx.fill();
+      ctx.stroke();
 
-      // 3) 채혈실 앞 진입로
-      ctx.fillRect(toX(545), toY(395), toW(70), toH(50));
-      ctx.strokeRect(toX(545), toY(395), toW(70), toH(50));
-
-      // 4) 약국 진입 하단 횡단 복도
-      ctx.fillRect(toX(280), toY(735), toW(175), toH(50));
-      ctx.strokeRect(toX(280), toY(735), toW(175), toH(50));
-
-      // 5) 정문 출입구 앞 통로
-      ctx.fillRect(toX(455), toY(830), toW(90), toH(40));
-      ctx.strokeRect(toX(455), toY(830), toW(90), toH(40));
-
-      // 6) 진료협력센터 및 응급의료센터 하단 우회 복도
-      ctx.fillRect(toX(625), toY(735), toW(330), toH(50));
-      ctx.strokeRect(toX(625), toY(735), toW(330), toH(50));
-      ctx.fillRect(toX(845), toY(640), toW(60), toH(100));
-      ctx.strokeRect(toX(845), toY(640), toW(60), toH(100));
+      // 응급의료센터 우측 연결 수직 복도 지선
+      ctx.beginPath();
+      ctx.rect(toX(845), toY(640), (60 * (w / 1000)), (100 * scaleY * (h / 1000)));
+      ctx.fill();
+      ctx.stroke();
 
     } else {
-      // 2층 주황색 복도 1:1 완벽 매핑
-      // 1) 중앙 메인 남북 복도
-      ctx.fillRect(toX(390), toY(160), toW(120), toH(620));
-      ctx.strokeRect(toX(390), toY(160), toW(120), toH(620));
+      // 2층 일체형 복도 윤곽선 패스 (한 덩어리 폴리곤)
+      ctx.moveTo(toX(390), toY(160));
+      ctx.lineTo(toX(510), toY(160));
+      ctx.lineTo(toX(510), toY(325));
+      ctx.lineTo(toX(890), toY(325));
+      ctx.lineTo(toX(890), toY(370));
+      ctx.lineTo(toX(510), toY(370));
+      ctx.lineTo(toX(510), toY(760));
+      ctx.lineTo(toX(675), toY(760));
+      ctx.lineTo(toX(675), toY(805));
+      ctx.lineTo(toX(185), toY(805));
+      ctx.lineTo(toX(185), toY(760));
+      ctx.lineTo(toX(390), toY(760));
+      ctx.lineTo(toX(390), toY(680));
+      ctx.lineTo(toX(170), toY(680));
+      ctx.lineTo(toX(170), toY(635));
+      ctx.lineTo(toX(390), toY(635));
+      ctx.lineTo(toX(390), toY(435));
+      ctx.lineTo(toX(155), toY(435));
+      ctx.lineTo(toX(155), toY(390));
+      ctx.lineTo(toX(390), toY(390));
+      ctx.lineTo(toX(390), toY(270));
+      ctx.lineTo(toX(185), toY(270));
+      ctx.lineTo(toX(185), toY(225));
+      ctx.lineTo(toX(390), toY(225));
+      ctx.closePath();
 
-      // 2) 당뇨병센터 및 상단계단 진입 상단 복도
-      ctx.fillRect(toX(185), toY(225), toW(205), toH(45));
-      ctx.strokeRect(toX(185), toY(225), toW(205), toH(45));
+      ctx.fill();
+      ctx.stroke();
 
-      // 3) 산부인과 / 소아청소년과 진입 복도
-      ctx.fillRect(toX(155), toY(390), toW(235), toH(45));
-      ctx.strokeRect(toX(155), toY(390), toW(235), toH(45));
-
-      // 4) 비뇨의학과 / 정형외과 연결 우측 횡단 복도
-      ctx.fillRect(toX(510), toY(325), toW(380), toH(45));
-      ctx.strokeRect(toX(510), toY(325), toW(380), toH(45));
-      ctx.fillRect(toX(720), toY(290), toW(50), toH(120));
-      ctx.strokeRect(toX(720), toY(290), toW(50), toH(120));
-
-      // 5) 주사실 및 하단계단 앞 진입 복도
-      ctx.fillRect(toX(170), toY(635), toW(220), toH(45));
-      ctx.strokeRect(toX(170), toY(635), toW(220), toH(45));
-
-      // 6) 하단 치과 / 신경과 / 내과 / 정신과 와이드 복도
-      ctx.fillRect(toX(185), toY(760), toW(490), toH(45));
-      ctx.strokeRect(toX(185), toY(760), toW(490), toH(45));
+      // 비뇨-정형 수직 연결 지선
+      ctx.beginPath();
+      ctx.rect(toX(720), toY(290), (50 * (w / 1000)), (120 * scaleY * (h / 1000)));
+      ctx.fill();
+      ctx.stroke();
     }
 
     ctx.restore();
@@ -757,8 +773,8 @@
     const scaleY = 0.92;
     const offsetY = 25;
 
-    // 1. 세련된 복도 구역 렌더링
-    drawHospitalCorridors(w, h, scaleY, offsetY);
+    // 1. 일체형 복도 렌더링
+    drawUnifiedHospitalCorridors(w, h, scaleY, offsetY);
 
     // 2. 부서 박스 렌더링
     Object.keys(DEPARTMENTS).forEach(key => {
@@ -793,16 +809,16 @@
       }
     });
 
-    // 3. 계단 아이콘 렌더링
+    // 3. 계단 아이콘 정밀 재배치
     const rawStairUpY = (activeFloorView === '1F') ? 130 : 200;
     const rawStairDnY = (activeFloorView === '1F') ? 520 : 590;
-    const stairUpCoord = { x: (activeFloorView === '1F') ? 430 : 340, y: rawStairUpY * scaleY + offsetY };
-    const stairDnCoord = { x: (activeFloorView === '1F') ? 430 : 340, y: rawStairDnY * scaleY + offsetY };
+    const stairUpCoord = { x: (activeFloorView === '1F') ? 420 : 340, y: rawStairUpY * scaleY + offsetY };
+    const stairDnCoord = { x: (activeFloorView === '1F') ? 420 : 340, y: rawStairDnY * scaleY + offsetY };
 
     drawStairIcon(stairUpCoord.x * (w / 1000), stairUpCoord.y * (h / 1000), '상단계단');
     drawStairIcon(stairDnCoord.x * (w / 1000), stairDnCoord.y * (h / 1000), '하단계단');
 
-    // 4. 복도 위에서만 흐르는 고대비 점선 화살표 라우팅
+    // 4. 복도 잠금 라우팅
     drawCorridorLockedPath(w, h, scaleY, offsetY);
   }
 
@@ -869,7 +885,6 @@
     ctx.restore();
   }
 
-  // [V24 핵심] 복도 통로 위에서만 정확히 이동하도록 강제하는 복도 잠금 라우터
   function drawCorridorLockedPath(w, h, scaleY, offsetY) {
     const curDep = DEPARTMENTS[currentPatientData.currentLoc];
     const targetKey = currentPatientData.stops[currentPatientData.activeStepIndex];
@@ -931,7 +946,7 @@
       drawSolidArrowhead(prev.x, prev.y, last.x, last.y, VIBRANT_COLOR);
     };
 
-    // Case 1: 동일 층 내 이동 (복도 위 주행)
+    // Case 1: 동일 층 내 이동
     if (curDep.floor === targetDep.floor) {
       if (activeFloorView === curDep.floor) {
         drawRedCurrentLocationMarker(curPt.x, curPt.y, '● 현재위치');
