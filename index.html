@@ -3,7 +3,7 @@
 <head>
   <meta charset="UTF-8">
   <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no">
-  <title>부천성모 스마트 스텝 (Smart-Step) V40</title>
+  <title>부천성모 스마트 스텝 (Smart-Step) V41</title>
   <script src="https://cdnjs.cloudflare.com/ajax/libs/qrcodejs/1.0.0/qrcode.min.js"></script>
   <style>
     :root {
@@ -31,6 +31,57 @@
     .panel-title { font-size: 20px; font-weight: 800; color: var(--primary); display: flex; align-items: center; gap: 8px; }
     .build-timestamp { font-size: 11px; font-weight: 800; color: #16A34A; background: #DCFCE7; border: 1px solid #86EFAC; padding: 2px 8px; border-radius: 6px; display: inline-flex; align-items: center; gap: 4px; }
     .badge { background: #EFF6FF; color: var(--primary); font-size: 12px; font-weight: 700; padding: 4px 10px; border-radius: 20px; border: 1px solid #BFDBFE; }
+
+    /* 실시간 검사과 대기 현황 바 */
+    .test-wait-monitor {
+      background: #F8FAFC;
+      border: 1.5px solid var(--border);
+      border-radius: 14px;
+      padding: 12px 14px;
+      display: flex;
+      flex-direction: column;
+      gap: 8px;
+    }
+    .monitor-header {
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+    }
+    .monitor-title {
+      font-size: 13px;
+      font-weight: 800;
+      color: var(--text-dark);
+      display: flex;
+      align-items: center;
+      gap: 6px;
+    }
+    .btn-refresh-time {
+      background: #FFFFFF;
+      border: 1px solid #CBD5E1;
+      padding: 3px 8px;
+      border-radius: 6px;
+      font-size: 11px;
+      font-weight: 700;
+      color: var(--primary);
+      cursor: pointer;
+      transition: 0.2s;
+    }
+    .btn-refresh-time:hover { background: #EFF6FF; border-color: var(--primary); }
+    .monitor-grid {
+      display: grid;
+      grid-template-columns: repeat(4, 1fr);
+      gap: 8px;
+    }
+    .monitor-card {
+      background: #FFFFFF;
+      border: 1px solid #E2E8F0;
+      border-radius: 8px;
+      padding: 6px 8px;
+      text-align: center;
+    }
+    .monitor-dept { font-size: 11px; font-weight: 700; color: var(--text-muted); }
+    .monitor-time { font-size: 14px; font-weight: 900; color: var(--primary); margin-top: 2px; }
+    .monitor-time.busy { color: var(--accent); }
 
     /* 10분 룰 스마트 동선 추천 배너 */
     .smart-recommend-banner { display: none; background: #FEF3C7; border: 1.5px solid #F59E0B; border-radius: 14px; padding: 14px; animation: slideDown 0.3s ease; }
@@ -116,7 +167,85 @@
     .btn-faq { background: #F8FAFC; border-color: #CBD5E1; color: var(--primary); flex: 0.85; display: flex; align-items: center; justify-content: center; gap: 4px; }
     .btn-faq:hover { background: #EFF6FF; border-color: var(--primary); }
 
-    /* [FAQ 팝업 모달 스타일] */
+    /* 대기시간 추천 팝업 모달 */
+    .smart-modal-overlay {
+      display: none;
+      position: fixed;
+      top: 0; left: 0; width: 100vw; height: 100vh;
+      background: rgba(15, 23, 42, 0.65);
+      backdrop-filter: blur(4px);
+      z-index: 10000;
+      justify-content: center;
+      align-items: center;
+      padding: 16px;
+    }
+    .smart-modal-overlay.active { display: flex; }
+    .smart-modal-card {
+      background: #FFFFFF;
+      width: 100%;
+      max-width: 420px;
+      border-radius: 20px;
+      padding: 22px;
+      box-shadow: 0 25px 50px -12px rgba(0, 0, 0, 0.35);
+      animation: slideDown 0.25s ease;
+      display: flex;
+      flex-direction: column;
+      gap: 14px;
+    }
+    .smart-modal-header {
+      display: flex;
+      align-items: center;
+      gap: 10px;
+    }
+    .smart-modal-icon {
+      width: 40px;
+      height: 40px;
+      border-radius: 12px;
+      background: #FEF3C7;
+      color: #D97706;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      font-size: 20px;
+      flex-shrink: 0;
+    }
+    .smart-modal-title { font-size: 16px; font-weight: 800; color: #0F172A; }
+    .smart-modal-body {
+      font-size: 13.5px;
+      color: #334155;
+      line-height: 1.5;
+      background: #F8FAFC;
+      border: 1px solid #E2E8F0;
+      border-radius: 12px;
+      padding: 12px;
+    }
+    .smart-modal-actions {
+      display: flex;
+      gap: 8px;
+    }
+    .btn-modal-action {
+      flex: 1;
+      padding: 11px;
+      border-radius: 10px;
+      font-size: 13px;
+      font-weight: 800;
+      cursor: pointer;
+      border: none;
+      transition: 0.2s;
+    }
+    .btn-modal-accept {
+      background: #D97706;
+      color: #FFFFFF;
+    }
+    .btn-modal-accept:hover { background: #B45309; }
+    .btn-modal-reject {
+      background: #F1F5F9;
+      color: var(--text-dark);
+      border: 1px solid #CBD5E1;
+    }
+    .btn-modal-reject:hover { background: #E2E8F0; }
+
+    /* FAQ 팝업 모달 */
     .faq-modal-overlay {
       display: none;
       position: fixed;
@@ -213,21 +342,49 @@
           <span>🏥 부천성모 스마트 관제센터</span>
         </div>
         <div class="build-timestamp" id="dynamicBuildTimestamp">
-          <span>⚡ 실시간 빌드: V40 (부천성모 외래FAQ탑재/도면완전보존)</span>
+          <span>⚡ 실시간 빌드: V41 (4대검사과 1~15분랜덤/스마트팝업/도면보존)</span>
         </div>
       </div>
       <span class="badge">외래 지능형 오케스트레이션</span>
     </div>
 
+    <!-- [핵심] 4대 검사과 실시간 대기시간 모니터 (1~15분 랜덤 반영) -->
+    <div class="test-wait-monitor">
+      <div class="monitor-header">
+        <div class="monitor-title">
+          <span>🧪 주요 4대 검사과 실시간 대기 현황 (1~15분 가변)</span>
+        </div>
+        <button type="button" class="btn-refresh-time" onclick="randomizeTestWaitTimes(true)">🔄 대기시간 재측정</button>
+      </div>
+      <div class="monitor-grid">
+        <div class="monitor-card">
+          <div class="monitor-dept">2F 주사실</div>
+          <div class="monitor-time" id="timeVal_2F_INJ">--분</div>
+        </div>
+        <div class="monitor-card">
+          <div class="monitor-dept">1F 채혈실</div>
+          <div class="monitor-time" id="timeVal_1F_BLD">--분</div>
+        </div>
+        <div class="monitor-card">
+          <div class="monitor-dept">1F 영상의학팀</div>
+          <div class="monitor-time" id="timeVal_1F_RAD">--분</div>
+        </div>
+        <div class="monitor-card">
+          <div class="monitor-dept">1F 초음파실</div>
+          <div class="monitor-time" id="timeVal_1F_US">--분</div>
+        </div>
+      </div>
+    </div>
+
     <!-- 10분 룰 스마트 동선 추천 배너 -->
     <div class="smart-recommend-banner" id="recommendBanner">
       <div class="banner-title">
-        <span>⚡ 지능형 동선 최적화 추천 (대기 10분 이상 차이 감지)</span>
+        <span>⚡ 지능형 동선 최적화 추천 (대기시간 단축 감지)</span>
       </div>
       <div class="banner-desc" id="bannerMessage">
-        주사실 예상 대기가 25분으로 채혈실(5분)보다 20분 깁니다. <b>[채혈실]을 먼저 방문</b>하시면 전체 대기 시간을 20분 이상 단축할 수 있습니다.
+        대기시간이 더 짧은 검사 부서를 먼저 방문하시도록 추천합니다.
       </div>
-      <button type="button" class="btn-swap-now" onclick="applySmartSwap()">👉 추천 동선 즉시 적용 (채혈실 먼저 가기)</button>
+      <button type="button" class="btn-swap-now" onclick="applySmartSwap()">👉 대기시간 짧은 순으로 즉시 재배열</button>
     </div>
 
     <!-- 부서별 실시간 수신 및 간호사 콘솔 -->
@@ -240,6 +397,7 @@
           <option value="2F_INJ">내 부서: [2층 주사실]</option>
           <option value="1F_BLD">내 부서: [1층 채혈실]</option>
           <option value="1F_RAD">내 부서: [1층 영상의학팀]</option>
+          <option value="1F_US">내 부서: [1층 초음파실]</option>
           <option value="2F_DIA">내 부서: [2층 당뇨병센터]</option>
           <option value="1F_EMG">내 부서: [1층 응급의료센터]</option>
         </select>
@@ -250,33 +408,29 @@
 
     <div class="form-group">
       <label class="form-label">
-        <span>환자 성명 및 출발 부서</span>
+        <span>환자 성명 및 출발 부서 (진료과)</span>
       </label>
       <div style="display: flex; gap: 8px;">
         <input type="text" id="patientNameInput" class="input-text" style="flex:1;" value="김성모 환자님" oninput="onRouteConfigChanged()">
         <select id="startLocSelect" style="flex:1;" onchange="onStartLocChange()">
-          <optgroup label="[1층 부서]">
-            <option value="1F_EMG" selected>응급의료센터 (출발)</option>
-            <option value="1F_REG">정문출입구</option>
-            <option value="1F_RAD">영상의학팀</option>
-            <option value="1F_BLD">채혈실</option>
-            <option value="1F_US">초음파실</option>
-            <option value="1F_REF">진료협력센터</option>
-            <option value="1F_PHA">약국</option>
-          </optgroup>
-          <optgroup label="[2층 부서]">
+          <optgroup label="[2층 진료과 (출발 추천)]">
+            <option value="2F_MED" selected>내과 (외래 진료)</option>
+            <option value="2F_DIA">당뇨병센터</option>
             <option value="2F_DENT">치과</option>
-            <option value="2F_MED">내과</option>
             <option value="2F_NS_N">신경과</option>
             <option value="2F_NS_S">신경외과</option>
-            <option value="2F_INJ">주사실</option>
             <option value="2F_PED">소아청소년과</option>
-            <option value="2F_DIA">당뇨병센터</option>
             <option value="2F_OBGY">산부인과</option>
             <option value="2F_OS">정형외과</option>
             <option value="2F_URO">비뇨의학과</option>
             <option value="2F_PSY">정신건강의학과</option>
             <option value="2F_VAS">혈관·뇌혈관센터</option>
+          </optgroup>
+          <optgroup label="[1층 진료과 및 기타]">
+            <option value="1F_EMG">응급의료센터</option>
+            <option value="1F_REF">진료협력센터</option>
+            <option value="1F_REG">정문출입구</option>
+            <option value="1F_PHA">약국</option>
           </optgroup>
         </select>
       </div>
@@ -284,8 +438,8 @@
 
     <div class="form-group">
       <label class="form-label">
-        <span>환자 순차 동선 설정 (부서별 실시간 대기시간 연동)</span>
-        <span style="font-size: 11px; color: var(--text-muted);">자동 재배열 지원</span>
+        <span>환자 순차 동선 설정 (주요 4대 검사과 실시간 대기 연동)</span>
+        <span style="font-size: 11px; color: var(--text-muted);">대기시간 긴 경우 팝업 안내</span>
       </label>
       <div class="stops-container" id="stopsContainer"></div>
       <button type="button" class="btn-add-stop" onclick="addStopStep()">+ 다음 방문 부서 추가</button>
@@ -319,10 +473,10 @@
 
     <div class="patient-status-card">
       <div class="patient-name" id="viewPatientName">김성모 환자님</div>
-      <div class="target-desc" id="viewTargetDesc">1. 주사실로 이동하세요</div>
+      <div class="target-desc" id="viewTargetDesc">1. 검사실로 이동하세요</div>
       <div class="loc-indicator">
         <span>📍 현재 위치:</span>
-        <span class="loc-tag" id="viewCurrentLocName">1층 응급의료센터</span>
+        <span class="loc-tag" id="viewCurrentLocName">2층 내과</span>
       </div>
       <div class="step-bar" id="viewStepBar"></div>
     </div>
@@ -345,7 +499,7 @@
       <span id="voiceMessage">복도를 따라 이동하세요.</span>
     </div>
 
-    <!-- 환자 컨트롤러 (호출 -> FAQ 개편) -->
+    <!-- 환자 컨트롤러 (호출 -> FAQ) -->
     <div class="patient-control-bar">
       <button class="btn-ctrl btn-prev" onclick="handlePatientStepBack()">◀ 이전 복귀</button>
       <button class="btn-ctrl btn-next" onclick="simulateCheckInNext()">🚩 다음 단계 (계단/도착)</button>
@@ -355,7 +509,27 @@
 
 </div>
 
-<!-- [FAQ 모달 팝업: 가톨릭대학교 부천성모병원 외래 이용 안내] -->
+<!-- [대기시간 단축 안내 팝업 모달] -->
+<div class="smart-modal-overlay" id="smartModalOverlay">
+  <div class="smart-modal-card">
+    <div class="smart-modal-header">
+      <div class="smart-modal-icon">⏳</div>
+      <div>
+        <div class="smart-modal-title">스마트 대기시간 단축 제안</div>
+        <div style="font-size: 11px; color: #D97706; font-weight: 700;">대기시간이 긴 검사가 감지되었습니다</div>
+      </div>
+    </div>
+    <div class="smart-modal-body" id="smartModalContent">
+      대기시간이 더 짧은 부서로 안내해 드릴까요?
+    </div>
+    <div class="smart-modal-actions">
+      <button type="button" class="btn-modal-action btn-modal-reject" onclick="closeSmartModal()">기존 순서 유지</button>
+      <button type="button" class="btn-modal-action btn-modal-accept" onclick="acceptSmartModalOptimization()">👉 짧은 순으로 보내기</button>
+    </div>
+  </div>
+</div>
+
+<!-- [FAQ 모달 팝업] -->
 <div class="faq-modal-overlay" id="faqModalOverlay" onclick="closeFaqModal(event)">
   <div class="faq-modal-card" onclick="event.stopPropagation()">
     <div class="faq-modal-header">
@@ -365,51 +539,30 @@
       <button type="button" class="btn-close-faq" onclick="closeFaqModal()">✕</button>
     </div>
     <div class="faq-modal-body">
-
       <div class="faq-item">
         <div class="faq-q"><span>Q.</span> 진료의뢰서가 꼭 있어야 보험 혜택을 받을 수 있나요?</div>
-        <div class="faq-a">
-          부천성모병원은 상급종합병원으로, 첫 진료 시 병·의원에서 발급한 요양급여의뢰서(진료의뢰서)나 건강검진 결과를 지참하셔야 건강보험 혜택이 적용됩니다. 의료급여 환자는 전액본인부담이 발생할 수 있으니 필히 지참바랍니다.
-        </div>
+        <div class="faq-a">부천성모병원은 상급종합병원으로, 첫 진료 시 병·의원에서 발급한 요양급여의뢰서(진료의뢰서)나 건강검진 결과를 지참하셔야 건강보험 혜택이 적용됩니다.</div>
       </div>
-
       <div class="faq-item">
         <div class="faq-q"><span>Q.</span> 1층 채혈실 운영시간 및 채혈 전 주의사항은?</div>
-        <div class="faq-a">
-          채혈실은 <b>평일 오전 6시 30분 ~ 오후 5시 30분</b>, <b>토요일 오전 7시 30분 ~ 낮 12시 30분</b> 운영합니다(공휴일 휴무). 혈당 및 지질 검사 처방 환자는 8시간 이상 공복 상태를 유지해주셔야 합니다.
-        </div>
+        <div class="faq-a">채혈실은 <b>평일 오전 6시 30분 ~ 오후 5시 30분</b>, <b>토요일 오전 7시 30분 ~ 낮 12시 30분</b> 운영합니다. 혈당 및 지질 검사 환자는 8시간 이상 공복 상태를 유지해주셔야 합니다.</div>
       </div>
-
       <div class="faq-item">
         <div class="faq-q"><span>Q.</span> 외래 진료 후 주차 요금 감면(무료) 등록은 어떻게 하나요?</div>
-        <div class="faq-a">
-          외래 진료 및 검사 환자는 <b>당일 4시간 무료 주차</b>가 적용됩니다. 각 층 무인주차정산기(성모관 1층, 지하 1층 등)나 정산소에 진료 영수증 바코드를 스캔하시면 자동 정산됩니다.<br>
-          <span class="faq-tel-badge">주차문의: 032-340-2630</span>
-        </div>
+        <div class="faq-a">외래 진료 및 검사 환자는 <b>당일 4시간 무료 주차</b>가 적용됩니다. 각 층 무인주차정산기에 영수증 바코드를 스캔하시면 자동 정산됩니다.<br><span class="faq-tel-badge">주차문의: 032-340-2630</span></div>
       </div>
-
       <div class="faq-item">
         <div class="faq-q"><span>Q.</span> 처방전 발행 및 원외 약국 이용은 어떻게 하나요?</div>
-        <div class="faq-a">
-          진료 후 수납창구 또는 무인수납기에서 수납을 완료하시면 처방전이 출력됩니다. 정문출입구 앞 외부 문전 약국에 제출하시면 복약 지도를 받으실 수 있습니다.
-        </div>
+        <div class="faq-a">진료 후 수납창구 또는 무인수납기에서 수납 완료 시 처방전이 출력되며, 정문출입구 앞 외부 문전 약국에 제출하시면 됩니다.</div>
       </div>
-
       <div class="faq-item">
         <div class="faq-q"><span>Q.</span> 진단서 및 의무기록사본 등 증명서 발급 창구는 어디인가요?</div>
-        <div class="faq-a">
-          성모관 1층 <b>통합증명서 창구(15~18번 창구)</b>에서 신분증 및 가족관계증명서 확인 후 발급 가능합니다. (의료법에 따라 신분증 미지참 시 대리 발급이 제한됩니다)
-        </div>
+        <div class="faq-a">성모관 1층 <b>통합증명서 창구(15~18번 창구)</b>에서 신분증 확인 후 발급 가능합니다.</div>
       </div>
-
       <div class="faq-item">
         <div class="faq-q"><span>Q.</span> 길을 잃거나 도움이 필요한 경우 어디로 가야 하나요?</div>
-        <div class="faq-a">
-          가장 가까운 복도 간호스테이션이나 1층 정문 안내데스크를 방문하시면 자원봉사자 및 안내 직원의 맞춤형 동행 안내를 받으실 수 있습니다.<br>
-          <span class="faq-tel-badge">대표안내: 1577-0675</span>
-        </div>
+        <div class="faq-a">가장 가까운 복도 간호스테이션이나 1층 정문 안내데스크에서 맞춤형 동행 안내를 받으실 수 있습니다.<br><span class="faq-tel-badge">대표안내: 1577-0675</span></div>
       </div>
-
     </div>
   </div>
 </div>
@@ -421,7 +574,7 @@
     const dateStr = `${now.getFullYear()}.${pad(now.getMonth() + 1)}.${pad(now.getDate())} ${pad(now.getHours())}:${pad(now.getMinutes())}:${pad(now.getSeconds())}`;
     const el = document.getElementById('dynamicBuildTimestamp');
     if (el) {
-      el.innerHTML = `<span>⚡ 실시간 빌드: V40 (${dateStr} KST 부천성모 외래FAQ/도면완전보존)</span>`;
+      el.innerHTML = `<span>⚡ 실시간 빌드: V41 (${dateStr} KST 4대검사과 1~15분랜덤/스마트팝업/도면보존)</span>`;
     }
   }
 
@@ -435,26 +588,50 @@
     if (modal) modal.classList.remove('active');
   }
 
-  const WAIT_TIMES = {
-    '2F_INJ': 25,
-    '1F_BLD': 5,
+  // 주요 4대 검사 부서 키 목록
+  const TEST_DEPTS = ['2F_INJ', '1F_BLD', '1F_RAD', '1F_US'];
+
+  // 대기시간 저장소 (검사과는 기본 1~15분 사이 랜덤 생성)
+  let WAIT_TIMES = {
+    '2F_INJ': 12,
+    '1F_BLD': 4,
     '1F_RAD': 15,
+    '1F_US': 8,
     '2F_DENT': 10,
-    '2F_MED': 30,
+    '2F_MED': 20,
     '2F_PED': 8,
     '2F_DIA': 12,
     '2F_OBGY': 14,
-    '2F_OS': 20,
+    '2F_OS': 15,
     '2F_URO': 10,
     '2F_PSY': 5,
     '2F_NS_N': 10,
     '2F_NS_S': 15,
-    '1F_US': 20,
-    '1F_PHA': 10,
+    '1F_PHA': 5,
     '1F_EMG': 5
   };
 
-  // [절대 보존] 1F 및 2F 도면 기하학 (진료과 색상 통일: #E2E8F0 및 #CBD5E1 소프트 톤)
+  // 4대 검사과 대기시간을 1~15분 사이 랜덤으로 생성
+  function randomizeTestWaitTimes(isUserManual = false) {
+    TEST_DEPTS.forEach(deptKey => {
+      // 1 ~ 15분 사이 랜덤 정수 생성
+      const randMin = Math.floor(Math.random() * 15) + 1;
+      WAIT_TIMES[deptKey] = randMin;
+
+      const el = document.getElementById(`timeVal_${deptKey}`);
+      if (el) {
+        el.innerText = `${randMin}분`;
+        el.className = `monitor-time ${randMin >= 10 ? 'busy' : ''}`;
+      }
+    });
+
+    if (isUserManual) {
+      triggerAutoUpdate();
+      checkForLongWaitModal();
+    }
+  }
+
+  // [절대 보존] 1F 및 2F 도면 기하학 (소프트 톤 일체화)
   const MAP_GEOMETRY = {
     '1F': {
       departments: [
@@ -513,9 +690,8 @@
     }
   };
 
-  // [절대 보존] 사용자 제공 [빨강 동그라미] 실제 출입문 좌표 100% 일치 매핑
+  // [절대 보존] 빨강 동그라미 출입문 좌표
   const DEPARTMENTS = {
-    // [1층] 메인 복도선: X = 500
     '1F_RAD':      { name: '영상의학팀', floor: '1F', door: {x: 390, y: 360}, waypoint: {x: 500, y: 360} },
     '1F_STAIR_UP': { name: '상단계단', floor: '1F', door: {x: 446, y: 156}, waypoint: {x: 500, y: 156} },
     '1F_STAIR_DN': { name: '하단계단', floor: '1F', door: {x: 446, y: 516}, waypoint: {x: 500, y: 516} },
@@ -526,7 +702,6 @@
     '1F_PHA':      { name: '약국', floor: '1F', door: {x: 280, y: 735}, waypoint: {x: 500, y: 735} },
     '1F_REG':      { name: '정문출입구', floor: '1F', door: {x: 500, y: 805}, waypoint: {x: 500, y: 805} },
 
-    // [2층] 메인 복도선: X = 445
     '2F_DIA':      { name: '당뇨병센터', floor: '2F', door: {x: 235, y: 245}, waypoint: {x: 445, y: 260}, branchPoint: {x: 235, y: 260} },
     '2F_STAIR_UP': { name: '상단계단', floor: '2F', door: {x: 350, y: 210}, waypoint: {x: 445, y: 210} },
     '2F_STAIR_DN': { name: '하단계단', floor: '2F', door: {x: 350, y: 570}, waypoint: {x: 445, y: 570} },
@@ -545,36 +720,36 @@
   };
 
   const DEP_OPTIONS_HTML = `
-    <optgroup label="[1층 부서]">
-      <option value="1F_EMG">응급의료센터</option>
-      <option value="1F_BLD">채혈실 (대기 약 5분)</option>
-      <option value="1F_RAD">영상의학팀 (CT/MRI/촬영)</option>
-      <option value="1F_US">초음파실</option>
-      <option value="1F_REF">진료협력센터</option>
-      <option value="1F_PHA">약국</option>
-      <option value="1F_REG">정문출입구</option>
+    <optgroup label="[주요 4대 검사과 (1~15분 대기)]">
+      <option value="2F_INJ">2층 주사실 (검사/주사)</option>
+      <option value="1F_BLD">1층 채혈실 (혈액검사)</option>
+      <option value="1F_RAD">1층 영상의학팀 (X-ray/CT/MRI)</option>
+      <option value="1F_US">1층 초음파실 (초음파검사)</option>
     </optgroup>
-    <optgroup label="[2층 부서]">
-      <option value="2F_INJ">주사실 (대기 약 25분)</option>
-      <option value="2F_DIA">당뇨병센터</option>
-      <option value="2F_MED">내과</option>
-      <option value="2F_NS_N">신경과</option>
-      <option value="2F_NS_S">신경외과</option>
-      <option value="2F_DENT">치과</option>
-      <option value="2F_PED">소아청소년과</option>
-      <option value="2F_OBGY">산부인과</option>
-      <option value="2F_OS">정형외과</option>
-      <option value="2F_URO">비뇨의학과</option>
-      <option value="2F_PSY">정신건강의학과</option>
-      <option value="2F_VAS">혈관·뇌혈관센터</option>
+    <optgroup label="[외래 진료과 및 기타]">
+      <option value="2F_MED">2층 내과</option>
+      <option value="2F_DIA">2층 당뇨병센터</option>
+      <option value="2F_NS_N">2층 신경과</option>
+      <option value="2F_NS_S">2층 신경외과</option>
+      <option value="2F_DENT">2층 치과</option>
+      <option value="2F_PED">2층 소아청소년과</option>
+      <option value="2F_OBGY">2층 산부인과</option>
+      <option value="2F_OS">2층 정형외과</option>
+      <option value="2F_URO">2층 비뇨의학과</option>
+      <option value="2F_PSY">2층 정신건강의학과</option>
+      <option value="2F_VAS">2층 혈관·뇌혈관센터</option>
+      <option value="1F_EMG">1층 응급의료센터</option>
+      <option value="1F_REF">1층 진료협력센터</option>
+      <option value="1F_PHA">1층 약국</option>
+      <option value="1F_REG">1층 정문출입구</option>
     </optgroup>
   `;
 
   let currentPatientData = {
     name: '김성모 환자님',
-    startLoc: '1F_EMG',
-    currentLoc: '1F_EMG',
-    stops: ['2F_INJ', '1F_BLD', '1F_RAD', '2F_DIA'],
+    startLoc: '2F_MED',
+    currentLoc: '2F_MED',
+    stops: ['2F_INJ', '1F_BLD', '1F_RAD'],
     stairPref: 'AUTO',
     activeStepIndex: 0,
     subPhase: 'TO_STAIR'
@@ -586,7 +761,6 @@
   function parseUrlParams() {
     const params = new URLSearchParams(window.location.search);
 
-    // [핵심] QR 스캔 접속 판별: mode=p 또는 모바일 환경 감지 시 환자 전용 뷰 활성화
     if (params.get('mode') === 'p') {
       isPatientOnlyMode = true;
       document.body.classList.add('patient-only-mode');
@@ -601,17 +775,13 @@
       const stopsArr = params.get('stops').split(',').filter(Boolean);
       if (stopsArr.length > 0) currentPatientData.stops = stopsArr;
     }
-    // 환자가 QR로 진입할 경우 항상 시작점(0단계)에서 시작하도록 보장
-    if (params.has('step')) {
-      currentPatientData.activeStepIndex = parseInt(params.get('step')) || 0;
-    } else {
-      currentPatientData.activeStepIndex = 0;
-    }
+    currentPatientData.activeStepIndex = 0;
     if (params.has('stair')) currentPatientData.stairPref = params.get('stair');
   }
 
   window.addEventListener('DOMContentLoaded', () => {
     updateBuildTimestamp();
+    randomizeTestWaitTimes(false);
     parseUrlParams();
 
     const nameInp = document.getElementById('patientNameInput');
@@ -630,6 +800,9 @@
     checkWaitTimeRecommendation();
     updateConsoleView();
     renderAll();
+
+    // 초기 로딩 시 대기시간 비교 후 팝업 조건 확인
+    setTimeout(checkForLongWaitModal, 400);
   });
 
   function onStartLocChange() {
@@ -658,11 +831,11 @@
     const row = document.createElement('div');
     row.className = 'stop-item';
     const wait = WAIT_TIMES[selectedVal] || 10;
-    const isLong = wait >= 20;
+    const isLong = wait >= 10;
 
     row.innerHTML = `
       <div class="stop-num">${idx + 1}</div>
-      <select class="stop-select" onchange="onRouteConfigChanged()">
+      <select class="stop-select" onchange="onStopSelectChange()">
         ${DEP_OPTIONS_HTML}
       </select>
       <span class="wait-badge ${isLong ? 'long' : ''}">⏳ 대기 ${wait}분</span>
@@ -674,9 +847,15 @@
     if (selectedVal) selectEl.value = selectedVal;
   }
 
-  function addStopStep() {
-    createStopRow('2F_DIA', document.querySelectorAll('.stop-item').length);
+  function onStopSelectChange() {
     onRouteConfigChanged();
+    checkForLongWaitModal();
+  }
+
+  function addStopStep() {
+    createStopRow('1F_US', document.querySelectorAll('.stop-item').length);
+    onRouteConfigChanged();
+    checkForLongWaitModal();
   }
 
   function removeStopRow(btn) {
@@ -695,7 +874,6 @@
     });
   }
 
-  // 동선 설정이 발생했을 때 호출: 항상 시작점으로 복귀
   function onRouteConfigChanged() {
     currentPatientData.activeStepIndex = 0;
     currentPatientData.currentLoc = currentPatientData.startLoc;
@@ -726,7 +904,7 @@
       const badge = item.querySelector('.wait-badge');
       if (badge) {
         badge.innerText = `⏳ 대기 ${wait}분`;
-        badge.className = `wait-badge ${wait >= 20 ? 'long' : ''}`;
+        badge.className = `wait-badge ${wait >= 10 ? 'long' : ''}`;
       }
     });
 
@@ -736,16 +914,76 @@
     renderAll();
   }
 
+  // [핵심] 대기시간이 긴 경우 팝업창을 띄워 짧은 곳 먼저 안내할지 확인
+  function checkForLongWaitModal() {
+    if (currentPatientData.stops.length < 2) return;
+
+    // 현재 첫 번째 방문 부서와 이후 방문 부서들의 대기시간 비교
+    const firstStop = currentPatientData.stops[0];
+    const firstWait = WAIT_TIMES[firstStop] || 0;
+
+    // 남아있는 부서들 중 최소 대기시간 부서 탐색
+    let minWait = firstWait;
+    let minStop = firstStop;
+
+    for (let i = 1; i < currentPatientData.stops.length; i++) {
+      const stop = currentPatientData.stops[i];
+      const wait = WAIT_TIMES[stop] || 0;
+      if (wait < minWait) {
+        minWait = wait;
+        minStop = stop;
+      }
+    }
+
+    // 첫 번째 부서보다 5분 이상 대기시간이 짧은 부서가 있다면 팝업 안내
+    if (firstWait - minWait >= 5) {
+      const nameFirst = DEPARTMENTS[firstStop] ? DEPARTMENTS[firstStop].name : firstStop;
+      const nameMin = DEPARTMENTS[minStop] ? DEPARTMENTS[minStop].name : minStop;
+      const modal = document.getElementById('smartModalOverlay');
+      const content = document.getElementById('smartModalContent');
+
+      if (modal && content) {
+        content.innerHTML = `
+          현재 1순위인 <b>[${nameFirst}]</b>의 대기시간은 <b>${firstWait}분</b>입니다.<br>
+          반면 <b>[${nameMin}]</b>의 대기시간은 <b>${minWait}분</b>으로 훨씬 원활합니다.<br><br>
+          <b>대기시간이 더 짧은 곳으로 먼저 안내해 드릴까요?</b>
+        `;
+        modal.classList.add('active');
+      }
+    }
+  }
+
+  function closeSmartModal() {
+    const modal = document.getElementById('smartModalOverlay');
+    if (modal) modal.classList.remove('active');
+  }
+
+  // 팝업 승인 시 대기시간이 짧은 순서대로 정렬하여 적용
+  function acceptSmartModalOptimization() {
+    closeSmartModal();
+
+    // 환자가 가야 할 검사 부서들을 대기시간 오름차순(짧은 순)으로 정렬
+    currentPatientData.stops.sort((a, b) => {
+      const waitA = WAIT_TIMES[a] || 0;
+      const waitB = WAIT_TIMES[b] || 0;
+      return waitA - waitB;
+    });
+
+    initStopsUI();
+    onRouteConfigChanged();
+    speakMessage("대기시간이 짧은 순서대로 검사 동선이 재배열되었습니다. 시작 지점부터 안내를 시작합니다.");
+  }
+
   function checkWaitTimeRecommendation() {
     const banner = document.getElementById('recommendBanner');
     if (!banner) return;
     if (currentPatientData.stops.length >= 2) {
       const stop1 = currentPatientData.stops[0];
-      const stop2 = currentPatientData.stops;
+      const stop2 = currentPatientData.stops[1];
       const wait1 = WAIT_TIMES[stop1] || 10;
       const wait2 = WAIT_TIMES[stop2] || 10;
 
-      if (wait1 - wait2 >= 10) {
+      if (wait1 - wait2 >= 5) {
         const name1 = DEPARTMENTS[stop1] ? DEPARTMENTS[stop1].name : stop1;
         const name2 = DEPARTMENTS[stop2] ? DEPARTMENTS[stop2].name : stop2;
         const msgEl = document.getElementById('bannerMessage');
@@ -763,15 +1001,7 @@
   }
 
   function applySmartSwap() {
-    if (currentPatientData.stops.length >= 2) {
-      const temp = currentPatientData.stops[0];
-      currentPatientData.stops[0] = currentPatientData.stops;
-      currentPatientData.stops = temp;
-
-      initStopsUI();
-      onRouteConfigChanged();
-      speakMessage("지능형 동선 최적화로 대기시간이 짧은 부서가 1번 순서로 재배열되었습니다. 시작 지점부터 안내를 시작합니다.");
-    }
+    acceptSmartModalOptimization();
   }
 
   function updateConsoleView() {
@@ -818,7 +1048,7 @@
       renderAll();
       updateConsoleView();
       generateSmartQR();
-      speakMessage(`${currentPatientData.name}님의 진료가 완료되었습니다. 다음 목적지로 안내합니다.`);
+      speakMessage(`${currentPatientData.name}님의 검사가 완료되었습니다. 다음 목적지로 안내합니다.`);
     } else {
       alert('모든 일정이 이미 완료되었습니다.');
     }
@@ -839,7 +1069,6 @@
     }
   }
 
-  // QR 코드는 언제나 최초 시작점(step=0) + 환자단독모드(mode=p)로 생성하여 폰 화면에 오직 지도만 표시
   function generateSmartQR() {
     const qrcodeDiv = document.getElementById('qrcode');
     if (!qrcodeDiv) return;
@@ -915,10 +1144,10 @@
       ctx.lineWidth = 3;
       ctx.beginPath();
       const first = geo.corridorPolygon[0];
-      ctx.moveTo(first[0] * scaleX, first * scaleY);
+      ctx.moveTo(first[0] * scaleX, first[1] * scaleY);
       for (let i = 1; i < geo.corridorPolygon.length; i++) {
         const pt = geo.corridorPolygon[i];
-        ctx.lineTo(pt[0] * scaleX, pt * scaleY);
+        ctx.lineTo(pt[0] * scaleX, pt[1] * scaleY);
       }
       ctx.closePath();
       ctx.fill();
@@ -926,7 +1155,7 @@
       ctx.restore();
     }
 
-    // 2. 진료과 구역 렌더링 (통일된 소프트 톤)
+    // 2. 진료과 구역 렌더링
     geo.departments.forEach(dept => {
       const [bx, by, bw, bh] = dept.box;
       const x = bx * scaleX;
@@ -944,7 +1173,6 @@
       ctx.fill();
       ctx.stroke();
 
-      // 텍스트 출력
       ctx.fillStyle = dept.textColor || '#0F172A';
       ctx.font = 'bold 18px Pretendard, sans-serif';
       ctx.textAlign = 'center';
@@ -959,7 +1187,7 @@
       ctx.restore();
     });
 
-    // 3. 계단실 렌더링 (빨간색 테두리 박스)
+    // 3. 계단실 렌더링
     geo.stairs.forEach(stair => {
       const [sx, sy, sw, sh] = stair.box;
       const x = sx * scaleX;
@@ -987,7 +1215,7 @@
       ctx.restore();
     });
 
-    // 4. 출입문 붉은 원형 앵커 마커 표시 (빨강 동그라미)
+    // 4. 출입문 붉은 원형 마커 표시
     Object.keys(DEPARTMENTS).forEach(key => {
       const d = DEPARTMENTS[key];
       if (d.floor === activeFloorView && d.door) {
@@ -1003,7 +1231,7 @@
       }
     });
 
-    // 5. 복도 전용(Corridor-Lock) 내비게이션 화살표 오버레이
+    // 5. 복도 전용 내비게이션 화살표 오버레이
     drawOverlayNavigation(w, h, scaleX, scaleY);
   }
 
@@ -1036,7 +1264,7 @@
       ctx.strokeStyle = '#0F172A';
       ctx.lineCap = 'round';
       ctx.lineJoin = 'round';
-      ctx.setLineDash();
+      ctx.setLineDash([]);
       ctx.beginPath();
       ctx.moveTo(pts[0].x, pts[0].y);
       for (let i = 1; i < pts.length; i++) ctx.lineTo(pts[i].x, pts[i].y);
@@ -1055,35 +1283,26 @@
       drawArrowhead(prev.x, prev.y, last.x, last.y, VIBRANT_COLOR);
     };
 
-    // 복도 중심선만 엄격히 경유하는 웨이포인트 생성기
     const buildCorridorStrictPath = (fromDep, toDep) => {
       const pts = [];
-
-      // 출발지 출입문
       pts.push(fromDep.door);
 
-      // 출발지 지선 복도 분기점
       if (fromDep.branchPoint) {
         pts.push(fromDep.branchPoint);
       }
 
-      // 출발지의 메인 복도 합류점
       pts.push(fromDep.waypoint);
 
-      // 메인 복도를 타고 목적지 분기점 높이로 수직 이동
       if (Math.abs(fromDep.waypoint.y - toDep.waypoint.y) > 5) {
         pts.push({ x: toDep.waypoint.x, y: toDep.waypoint.y });
       }
 
-      // 목적지 지선 복도 분기점
       if (toDep.branchPoint) {
         pts.push(toDep.branchPoint);
       }
 
-      // 목적지 출입문
       pts.push(toDep.door);
 
-      // 중복 웨이포인트 제거 및 스크린 좌표 변환
       const cleanPts = [];
       pts.forEach((pt, idx) => {
         if (idx === 0) {
@@ -1250,7 +1469,6 @@
 
     renderAll();
     updateConsoleView();
-    // 진행 상황이 바뀌더라도 QR 코드는 시작점 보존
     generateSmartQR();
     speakCurrentGuide();
   }
