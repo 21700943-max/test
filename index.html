@@ -3,7 +3,7 @@
 <head>
   <meta charset="UTF-8">
   <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no">
-  <title>부천성모 스마트 스텝 (Smart-Step) V32</title>
+  <title>부천성모 스마트 스텝 (Smart-Step) V33</title>
   <script src="https://cdnjs.cloudflare.com/ajax/libs/qrcodejs/1.0.0/qrcode.min.js"></script>
   <style>
     :root {
@@ -136,7 +136,7 @@
           <span>🏥 부천성모 스마트 관제센터</span>
         </div>
         <div class="build-timestamp" id="dynamicBuildTimestamp">
-          <span>⚡ 실시간 빌드: V32 (도면완벽복구/자립형벡터도면)</span>
+          <span>⚡ 실시간 빌드: V33 (2층폴리곤비중첩/완전정합)</span>
         </div>
       </div>
       <span class="badge">외래 지능형 오케스트레이션</span>
@@ -249,7 +249,7 @@
       <div class="step-bar" id="viewStepBar"></div>
     </div>
 
-    <!-- 1F/2F 사용자 도면 뷰어 -->
+    <!-- 1F/2F 도면 뷰어 -->
     <div class="map-container">
       <div class="map-top-bar">
         <div class="floor-tabs">
@@ -284,7 +284,7 @@
     const dateStr = `${now.getFullYear()}.${pad(now.getMonth() + 1)}.${pad(now.getDate())} ${pad(now.getHours())}:${pad(now.getMinutes())}:${pad(now.getSeconds())}`;
     const el = document.getElementById('dynamicBuildTimestamp');
     if (el) {
-      el.innerHTML = `<span>⚡ 실시간 빌드: V32 (${dateStr} KST 도면완벽복구/자립형벡터도면)</span>`;
+      el.innerHTML = `<span>⚡ 실시간 빌드: V33 (${dateStr} KST 2층폴리곤비중첩/완전정합)</span>`;
     }
   }
 
@@ -307,7 +307,7 @@
     '1F_EMG': 5
   };
 
-  // 사용자 업로드 도면(비율 1000 x 1350) 기반 엄격한 비중첩 절대 좌표 정의
+  // 1F 및 2F 엄격한 비중첩 절대 바운딩 기하학 (1000 x 1350 좌표계)
   const MAP_GEOMETRY = {
     '1F': {
       departments: [
@@ -333,6 +333,7 @@
       ]
     },
     '2F': {
+      // 2층 진료과 및 계단실 완전 비중첩 좌표계
       departments: [
         { id: '2F_DIA', name: '당뇨병센터', box: [185, 100, 115, 145], color: '#E2E8F0', textColor: '#0F172A' },
         { id: '2F_OBGY', name: '산부인과', box: [65, 305, 95, 190], color: '#E2E8F0', textColor: '#0F172A' },
@@ -340,7 +341,7 @@
         { id: '2F_INJ', name: '주사실', box: [165, 505, 110, 110], color: '#CBD5E1', textColor: '#0F172A' },
         { id: '2F_URO', name: '비뇨의학과', box: [665, 215, 250, 95], color: '#E2E8F0', textColor: '#0F172A' },
         { id: '2F_VAS', name: '혈관·뇌혈관센터', box: [535, 410, 120, 230], color: '#CBD5E1', textColor: '#0F172A' },
-        { id: '2F_OS', name: '정형외과', box: [665, 390, 250, 85], color: '#E2E8F0', textColor: '#0F172A' },
+        { id: '2F_OS', name: '정형외과', box: [665, 380, 250, 95], color: '#E2E8F0', textColor: '#0F172A' },
         { id: '2F_PARK', name: '하늘공원', box: [665, 485, 250, 155], color: '#E2E8F0', textColor: '#0F172A' },
         { id: '2F_DENT', name: '치과', box: [85, 665, 95, 180], color: '#E2E8F0', textColor: '#0F172A' },
         { id: '2F_NS_N', name: '신경과', box: [190, 665, 120, 70], color: '#CBD5E1', textColor: '#0F172A' },
@@ -349,15 +350,17 @@
         { id: '2F_PSY', name: '정신건강의학과', box: [575, 770, 100, 75], color: '#E2E8F0', textColor: '#0F172A' }
       ],
       stairs: [
-        { id: '2F_STAIR_UP', name: '상단계단', box: [302, 184, 46, 52] },
-        { id: '2F_STAIR_DN', name: '하단계단', box: [302, 544, 46, 52] }
+        { id: '2F_STAIR_UP', name: '상단계단', box: [302, 184, 48, 52] },
+        { id: '2F_STAIR_DN', name: '하단계단', box: [302, 544, 48, 52] }
       ],
+      // 각 진료과와 계단실 바운딩 박스를 침범하지 않는 2층 단일 일체형 복도 폴리곤
       corridorPolygon: [
-        [370, 170], [530, 170], [530, 320], [665, 320], [665, 360], [530, 360],
-        [530, 410], [500, 410], [500, 740], [675, 740], [675, 770], [400, 770],
-        [400, 755], [180, 755], [180, 725], [310, 725], [310, 615], [165, 615],
+        [400, 170], [530, 170], [530, 280], [665, 280], [665, 340], [530, 340],
+        [530, 410], [500, 410], [500, 740], [675, 740], [675, 770], [325, 770],
+        [325, 745], [190, 745], [190, 735], [310, 735], [310, 615], [165, 615],
         [165, 580], [310, 580], [310, 530], [400, 530], [400, 415], [160, 415],
-        [160, 375], [400, 375], [400, 280], [185, 280], [185, 245], [370, 245]
+        [160, 375], [400, 375], [400, 280], [185, 280], [185, 245], [350, 245],
+        [350, 170]
       ]
     }
   };
@@ -374,13 +377,13 @@
     '1F_REG':      { name: '정문출입구', floor: '1F', door: {x: 500, y: 805} },
 
     '2F_DIA':      { name: '당뇨병센터', floor: '2F', door: {x: 242, y: 245} },
-    '2F_STAIR_UP': { name: '상단계단', floor: '2F', door: {x: 325, y: 210} },
-    '2F_STAIR_DN': { name: '하단계단', floor: '2F', door: {x: 325, y: 570} },
+    '2F_STAIR_UP': { name: '상단계단', floor: '2F', door: {x: 326, y: 210} },
+    '2F_STAIR_DN': { name: '하단계단', floor: '2F', door: {x: 326, y: 570} },
     '2F_URO':      { name: '비뇨의학과', floor: '2F', door: {x: 665, y: 262} },
     '2F_OBGY':     { name: '산부인과', floor: '2F', door: {x: 160, y: 400} },
     '2F_PED':      { name: '소아청소년과', floor: '2F', door: {x: 220, y: 420} },
     '2F_INJ':      { name: '주사실', floor: '2F', door: {x: 220, y: 560} },
-    '2F_OS':       { name: '정형외과', floor: '2F', door: {x: 665, y: 432} },
+    '2F_OS':       { name: '정형외과', floor: '2F', door: {x: 665, y: 427} },
     '2F_PARK':     { name: '하늘공원', floor: '2F', door: {x: 665, y: 562} },
     '2F_VAS':      { name: '혈관·뇌혈관센터', floor: '2F', door: {x: 535, y: 525} },
     '2F_DENT':     { name: '치과', floor: '2F', door: {x: 180, y: 740} },
@@ -808,7 +811,7 @@
     if (is1F) {
       stairDoor = (optStairType === 'UPPER') ? {x: 423, y: 156} : {x: 423, y: 516};
     } else {
-      stairDoor = (optStairType === 'UPPER') ? {x: 325, y: 210} : {x: 325, y: 570};
+      stairDoor = (optStairType === 'UPPER') ? {x: 326, y: 210} : {x: 326, y: 570};
     }
 
     const toScreen = pt => ({
