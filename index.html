@@ -3,7 +3,7 @@
 <head>
   <meta charset="UTF-8">
   <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no">
-  <title>부천성모 스마트 스텝 (Smart-Step) V9</title>
+  <title>부천성모 스마트 스텝 (Smart-Step) V10</title>
   <script src="https://cdnjs.cloudflare.com/ajax/libs/qrcodejs/1.0.0/qrcode.min.js"></script>
   <style>
     :root {
@@ -134,8 +134,8 @@
         <div class="panel-title">
           <span>🏥 부천성모 스마트 관제센터</span>
         </div>
-        <div class="build-timestamp">
-          <span>⚡ 빌드: V9 (2026.12.13 20:30 KST 계단직결/무한왕복보장)</span>
+        <div class="build-timestamp" id="dynamicBuildTimestamp">
+          <span>⚡ 빌드: 로딩 중...</span>
         </div>
       </div>
       <span class="badge">외래 지능형 오케스트레이션</span>
@@ -278,6 +278,17 @@
 </div>
 
 <script>
+  // 실시간 빌드 시각 자동 표기 함수
+  function updateBuildTimestamp() {
+    const now = new Date();
+    const pad = n => n.toString().padStart(2, '0');
+    const dateStr = `${now.getFullYear()}.${pad(now.getMonth() + 1)}.${pad(now.getDate())} ${pad(now.getHours())}:${pad(now.getMinutes())}:${pad(now.getSeconds())}`;
+    const el = document.getElementById('dynamicBuildTimestamp');
+    if (el) {
+      el.innerHTML = `<span>⚡ 실시간 빌드: V10 (${dateStr} KST 실행중)</span>`;
+    }
+  }
+
   // 부서별 실시간 모의 대기시간 (분 단위)
   const WAIT_TIMES = {
     '2F_INJ': 25,
@@ -386,6 +397,7 @@
   }
 
   window.addEventListener('DOMContentLoaded', () => {
+    updateBuildTimestamp();
     parseUrlParams();
 
     document.getElementById('patientNameInput').value = currentPatientData.name;
@@ -657,9 +669,10 @@
 
     if (curDep && targetDep) {
       if (curDep.floor === activeFloorView) {
+        // 같은 층 내에 있을 때: 현재 부서 위치에 마커 표시
         drawRedCurrentLocationMarker(curDep.x * (w / 1000), curDep.y * (h / 1000), '● 현재위치');
       } else if (targetDep.floor === activeFloorView) {
-        // 층간 이동 중 목적지 층을 볼 때: 출발점은 계단 출구
+        // 다른 층에서 해당 층으로 내려오거나 올라왔을 때: 영상의학팀이 아니라 '계단 출구'가 100% 출발 마커가 됨!
         const stairKey = (activeFloorView === '1F')
           ? (currentPatientData.stairPref === 'LOWER' ? '1F_STAIR_DN' : '1F_STAIR_UP')
           : (currentPatientData.stairPref === 'LOWER' ? '2F_STAIR_DN' : '2F_STAIR_UP');
@@ -708,7 +721,7 @@
     ctx.fillText(labelText || '● 현재위치', x, y - 30);
   }
 
-  // 층간 계단 경유 100% 강제 라우팅 엔진 (무한 왕복 보장)
+  // 층간 계단 경유 100% 강제 라우팅 엔진 (1층 시작점 오류 원천 차단)
   function drawNavigationPath(w, h) {
     const curDep = DEPARTMENTS[currentPatientData.currentLoc];
     const targetKey = currentPatientData.stops[currentPatientData.activeStepIndex];
@@ -748,7 +761,7 @@
         ctx.lineTo(curStair.x * (w / 1000), curStair.y * (h / 1000));
         ctx.stroke();
       } else if (activeFloorView === targetDep.floor) {
-        // [도착 층]: 계단 정중앙 출구 -> 복도 통로 -> 최종 목적지 부서
+        // [도착 층]: 영상의학팀이 아닌 '계단 정중앙 출구'에서 시작하여 목적지 부서로 이동!
         const nextStairKey = isFrom2F
           ? (stairPref === 'LOWER' ? '1F_STAIR_DN' : '1F_STAIR_UP')
           : (stairPref === 'LOWER' ? '2F_STAIR_DN' : '2F_STAIR_UP');
