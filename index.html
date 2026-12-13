@@ -3,7 +3,7 @@
 <head>
   <meta charset="UTF-8">
   <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no">
-  <title>부천성모 스마트 스텝 (Smart-Step) V35</title>
+  <title>부천성모 스마트 스텝 (Smart-Step) V36</title>
   <script src="https://cdnjs.cloudflare.com/ajax/libs/qrcodejs/1.0.0/qrcode.min.js"></script>
   <style>
     :root {
@@ -136,7 +136,7 @@
           <span>🏥 부천성모 스마트 관제센터</span>
         </div>
         <div class="build-timestamp" id="dynamicBuildTimestamp">
-          <span>⚡ 실시간 빌드: V35 (복도중심선완전밀착라우팅)</span>
+          <span>⚡ 실시간 빌드: V36 (응급의료센터입구우측수정/복도중심선라우팅)</span>
         </div>
       </div>
       <span class="badge">외래 지능형 오케스트레이션</span>
@@ -284,7 +284,7 @@
     const dateStr = `${now.getFullYear()}.${pad(now.getMonth() + 1)}.${pad(now.getDate())} ${pad(now.getHours())}:${pad(now.getMinutes())}:${pad(now.getSeconds())}`;
     const el = document.getElementById('dynamicBuildTimestamp');
     if (el) {
-      el.innerHTML = `<span>⚡ 실시간 빌드: V35 (${dateStr} KST 복도중심선완전밀착라우팅)</span>`;
+      el.innerHTML = `<span>⚡ 실시간 빌드: V36 (${dateStr} KST 응급의료센터입구우측수정/복도중심선라우팅)</span>`;
     }
   }
 
@@ -307,7 +307,7 @@
     '1F_EMG': 5
   };
 
-  // 1F 및 2F 완벽 비중첩 절대 바운딩 기하학 (1000 x 1350 좌표계) - 도면 원형 100% 보존
+  // 1F 및 2F 완벽 비중첩 절대 바운딩 기하학 (1000 x 1350 좌표계)
   const MAP_GEOMETRY = {
     '1F': {
       departments: [
@@ -366,7 +366,7 @@
     }
   };
 
-  // 각 부서의 출입문(door) 및 복도 상 분기점(corridorWaypoint) 정밀 정의
+  // 각 부서의 출입문(door), 지선 분기점(branchPoint) 및 메인 복도축(waypoint) 정밀 정의
   const DEPARTMENTS = {
     // 1층 메인 복도선: X = 500
     '1F_RAD':      { name: '영상의학팀', floor: '1F', door: {x: 390, y: 360}, waypoint: {x: 500, y: 360} },
@@ -374,8 +374,9 @@
     '1F_STAIR_DN': { name: '하단계단', floor: '1F', door: {x: 446, y: 516}, waypoint: {x: 500, y: 516} },
     '1F_US':       { name: '초음파실', floor: '1F', door: {x: 840, y: 157}, waypoint: {x: 500, y: 157} },
     '1F_BLD':      { name: '채혈실', floor: '1F', door: {x: 545, y: 412}, waypoint: {x: 500, y: 412} },
-    '1F_EMG':      { name: '응급의료센터', floor: '1F', door: {x: 625, y: 665}, waypoint: {x: 500, y: 665} },
-    '1F_REF':      { name: '진료협력센터', floor: '1F', door: {x: 625, y: 665}, waypoint: {x: 500, y: 665} },
+    // 응급의료센터: 진료협력센터 우측 끝 복도 통로(X: 875, Y: 625)가 실제 입구
+    '1F_EMG':      { name: '응급의료센터', floor: '1F', door: {x: 875, y: 625}, waypoint: {x: 500, y: 705}, branchPoint: {x: 875, y: 705} },
+    '1F_REF':      { name: '진료협력센터', floor: '1F', door: {x: 705, y: 695}, waypoint: {x: 500, y: 705}, branchPoint: {x: 705, y: 705} },
     '1F_PHA':      { name: '약국', floor: '1F', door: {x: 280, y: 735}, waypoint: {x: 500, y: 735} },
     '1F_REG':      { name: '정문출입구', floor: '1F', door: {x: 500, y: 805}, waypoint: {x: 500, y: 805} },
 
@@ -716,7 +717,7 @@
     const scaleX = w / 1000;
     const scaleY = h / 1350;
 
-    // 1. 일체형 복도 폴리곤 렌더링 (도면 원형 완벽 보존)
+    // 1. 일체형 복도 폴리곤 렌더링
     if (geo.corridorPolygon && geo.corridorPolygon.length > 0) {
       ctx.save();
       ctx.fillStyle = '#FFFFFF';
@@ -768,7 +769,7 @@
       ctx.restore();
     });
 
-    // 3. 계단실 렌더링 (도면과 동일한 빨간색 테두리 박스)
+    // 3. 계단실 렌더링 (빨간색 테두리 박스)
     geo.stairs.forEach(stair => {
       const [sx, sy, sw, sh] = stair.box;
       const x = sx * scaleX;
@@ -778,7 +779,7 @@
 
       ctx.save();
       ctx.fillStyle = '#FFFFFF';
-      ctx.strokeStyle = '#DC2626'; // 빨간색 계단 박스
+      ctx.strokeStyle = '#DC2626';
       ctx.lineWidth = 3.5;
 
       ctx.beginPath();
