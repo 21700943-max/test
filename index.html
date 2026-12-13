@@ -3,14 +3,14 @@
 <head>
   <meta charset="UTF-8">
   <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no">
-  <title>부천성모 스마트 스텝 (Smart-Step) V14</title>
+  <title>부천성모 스마트 스텝 (Smart-Step) V15</title>
   <script src="https://cdnjs.cloudflare.com/ajax/libs/qrcodejs/1.0.0/qrcode.min.js"></script>
   <style>
     :root {
       --primary: #003893;
       --primary-dark: #002566;
       --accent: #E11D48;
-      --nav-orange: #F97316;
+      --nav-blue: #2563EB;
       --success: #16A34A;
       --warning: #D97706;
       --bg-slate: #0F172A;
@@ -286,7 +286,7 @@
     const dateStr = `${now.getFullYear()}.${pad(now.getMonth() + 1)}.${pad(now.getDate())} ${pad(now.getHours())}:${pad(now.getMinutes())}:${pad(now.getSeconds())}`;
     const el = document.getElementById('dynamicBuildTimestamp');
     if (el) {
-      el.innerHTML = `<span>⚡ 실시간 빌드: V14 (${dateStr} KST 단계별계단분할/동적화살표/도면정돈)</span>`;
+      el.innerHTML = `<span>⚡ 실시간 빌드: V15 (${dateStr} KST 대형화살표/슬로우애니메이션)</span>`;
     }
   }
 
@@ -310,7 +310,7 @@
     '1F_EMG': 5
   };
 
-  // 실도면 기준 정렬 좌표계 (끝선 일치 및 겹침 방지)
+  // 실도면 기준 정렬 좌표계
   const STAIR_UP_X = 430, STAIR_UP_Y = 235;
   const STAIR_DN_X = 430, STAIR_DN_Y = 570;
   const MAIN_HALLWAY_X = 480;
@@ -327,7 +327,7 @@
     '1F_STAIR_UP': { name: '상단계단', floor: '1F', x: STAIR_UP_X, y: STAIR_UP_Y },
     '1F_STAIR_DN': { name: '하단계단', floor: '1F', x: STAIR_DN_X, y: STAIR_DN_Y },
 
-    // 2층 부서 (소아청소년과, 당뇨병센터, 산부인과 등 끝선 정돈)
+    // 2층 부서
     '2F_DENT': { name: '치과',         floor: '2F', x: 180, y: 775, w: 115, h: 190, color: '#E2E8F0' },
     '2F_NS_N': { name: '신경과',       floor: '2F', x: 265, y: 715, w: 46,  h: 75,  color: '#CBD5E1' },
     '2F_NS_S': { name: '신경외과',     floor: '2F', x: 325, y: 835, w: 145, h: 75,  color: '#E2E8F0' },
@@ -371,7 +371,6 @@
     </optgroup>
   `;
 
-  // 사용자 시나리오: 응급의료센터 -> 주사실 -> 채혈실 -> 영상의학팀 -> 당뇨병센터
   let currentPatientData = {
     name: '김성모 환자님',
     startLoc: '1F_EMG',
@@ -379,7 +378,7 @@
     stops: ['2F_INJ', '1F_BLD', '1F_RAD', '2F_DIA'],
     stairPref: 'AUTO',
     activeStepIndex: 0,
-    subPhase: 'TO_STAIR' // 'TO_STAIR'(계단 이동 중) 또는 'TO_DEPT'(목적지 과 이동 중)
+    subPhase: 'TO_STAIR'
   };
 
   let activeFloorView = '1F';
@@ -573,7 +572,6 @@
   }
 
   function nurseCompleteCare() {
-    // 간호사가 진료 완료를 누르면 다음 방문 장소로 이동 개시
     if (currentPatientData.activeStepIndex < currentPatientData.stops.length) {
       currentPatientData.currentLoc = currentPatientData.stops[currentPatientData.activeStepIndex];
       currentPatientData.activeStepIndex++;
@@ -647,24 +645,22 @@
     drawHospitalMap();
   }
 
+  // 부드럽고 천천히 흐르는 속도로 변경 (기존 0.8 -> 0.28)
   function startPathAnimation() {
     if (animFrameId) cancelAnimationFrame(animFrameId);
     function loop() {
-      animationOffset = (animationOffset + 0.8) % 24;
+      animationOffset = (animationOffset + 0.28) % 28;
       drawHospitalMap();
       animFrameId = requestAnimationFrame(loop);
     }
     loop();
   }
 
-  // 최적 계단 자동 판별 (사용자 요구사항: 주사실/채혈실은 하단, 당뇨병센터는 상단계단)
   function resolveOptimalStair(curDep, targetDep) {
     if (currentPatientData.stairPref === 'UPPER') return 'UPPER';
     if (currentPatientData.stairPref === 'LOWER') return 'LOWER';
 
-    // 당뇨병센터(2F_DIA)는 y좌표가 위쪽이므로 상단계단
     if (targetDep.y < 350 || curDep.y < 350) return 'UPPER';
-    // 주사실(2F_INJ), 채혈실(1F_BLD), 영상의학팀 등은 하단계단이 훨씬 인접함
     return 'LOWER';
   }
 
@@ -714,7 +710,7 @@
     drawStairIcon(STAIR_UP_X * (w / 1000), STAIR_UP_Y * (h / 1000), '상단계단');
     drawStairIcon(STAIR_DN_X * (w / 1000), STAIR_DN_Y * (h / 1000), '하단계단');
 
-    // 1~9번 요구사항에 맞춘 동적 화살표 애니메이션 경로 그리기
+    // 고대비 대형 화살표 및 슬로우 동선 그리기
     drawStepWisePath(w, h);
   }
 
@@ -733,15 +729,15 @@
   function drawRedCurrentLocationMarker(x, y, labelText) {
     ctx.fillStyle = 'rgba(225, 29, 72, 0.25)';
     ctx.beginPath();
-    ctx.arc(x, y, 26, 0, Math.PI * 2);
+    ctx.arc(x, y, 28, 0, Math.PI * 2);
     ctx.fill();
 
-    ctx.fillStyle = '#E11D48';
+    ctx.fillStyle = '#DC2626';
     ctx.beginPath();
-    ctx.arc(x, y, 13, 0, Math.PI * 2);
+    ctx.arc(x, y, 14, 0, Math.PI * 2);
     ctx.fill();
     ctx.strokeStyle = '#FFFFFF';
-    ctx.lineWidth = 3;
+    ctx.lineWidth = 3.5;
     ctx.stroke();
 
     ctx.fillStyle = '#FFFFFF';
@@ -749,26 +745,34 @@
     ctx.arc(x, y, 4, 0, Math.PI * 2);
     ctx.fill();
 
-    ctx.fillStyle = '#E11D48';
-    ctx.font = 'bold 12px Pretendard, sans-serif';
+    ctx.fillStyle = '#DC2626';
+    ctx.font = 'bold 13px Pretendard, sans-serif';
     ctx.textAlign = 'center';
-    ctx.fillText(labelText || '● 현재위치', x, y - 30);
+    ctx.fillText(labelText || '● 현재위치', x, y - 32);
   }
 
-  // 선 끝에 화살표 머리 그리기 함수
+  // 눈에 잘 띄는 대형 화살표 머리(Arrowhead) 렌더링 (헤드 길이 24px, 외곽 테두리 추가)
   function drawArrowhead(fromX, fromY, toX, toY, color) {
-    const headlen = 16;
+    const headlen = 24;
     const angle = Math.atan2(toY - fromY, toX - fromX);
-    ctx.fillStyle = color || '#F97316';
+    const arrowColor = color || '#2563EB';
+
+    ctx.save();
+    ctx.fillStyle = arrowColor;
+    ctx.strokeStyle = '#FFFFFF';
+    ctx.lineWidth = 3;
     ctx.beginPath();
     ctx.moveTo(toX, toY);
-    ctx.lineTo(toX - headlen * Math.cos(angle - Math.PI / 6), toY - headlen * Math.sin(angle - Math.PI / 6));
-    ctx.lineTo(toX - headlen * Math.cos(angle + Math.PI / 6), toY - headlen * Math.sin(angle + Math.PI / 6));
+    ctx.lineTo(toX - headlen * Math.cos(angle - Math.PI / 5.5), toY - headlen * Math.sin(angle - Math.PI / 5.5));
+    ctx.lineTo(toX - (headlen * 0.55) * Math.cos(angle), toY - (headlen * 0.55) * Math.sin(angle));
+    ctx.lineTo(toX - headlen * Math.cos(angle + Math.PI / 5.5), toY - headlen * Math.sin(angle + Math.PI / 5.5));
     ctx.closePath();
     ctx.fill();
+    ctx.stroke();
+    ctx.restore();
   }
 
-  // 1~9번 요구사항 정밀 구현: 출발 과 -> 계단 -> 도착 층 계단 -> 목표 과 단계별 화살표 렌더링
+  // 선명한 고대비 색상과 대형 화살표 경로 렌더링
   function drawStepWisePath(w, h) {
     const curDep = DEPARTMENTS[currentPatientData.currentLoc];
     const targetKey = currentPatientData.stops[currentPatientData.activeStepIndex];
@@ -779,15 +783,19 @@
     const stairX = (optStairType === 'UPPER' ? STAIR_UP_X : STAIR_DN_X) * (w / 1000);
     const stairY = (optStairType === 'UPPER' ? STAIR_UP_Y : STAIR_DN_Y) * (h / 1000);
 
-    ctx.lineWidth = 5;
-    ctx.strokeStyle = '#F97316';
+    // 고대비 로얄 블루(#2563EB), 굵기 8px
+    const PATH_COLOR = '#2563EB';
+    ctx.lineWidth = 8;
+    ctx.strokeStyle = PATH_COLOR;
+    ctx.lineCap = 'round';
+    ctx.lineJoin = 'round';
 
-    // 1. 같은 층 이동일 때 (예: 채혈실 1F -> 영상의학팀 1F)
+    // 1. 같은 층 이동
     if (curDep.floor === targetDep.floor) {
       if (activeFloorView === curDep.floor) {
         drawRedCurrentLocationMarker(curDep.x * (w / 1000), curDep.y * (h / 1000), '● 현재위치');
 
-        ctx.setLineDash([12, 6]);
+        ctx.setLineDash([14, 8]);
         ctx.lineDashOffset = -animationOffset;
         ctx.beginPath();
         ctx.moveTo(curDep.x * (w / 1000), curDep.y * (h / 1000));
@@ -797,19 +805,18 @@
         ctx.stroke();
         ctx.setLineDash([]);
 
-        drawArrowhead(MAIN_HALLWAY_X * (w / 1000), targetDep.y * (h / 1000), targetDep.x * (w / 1000), targetDep.y * (h / 1000));
+        drawArrowhead(MAIN_HALLWAY_X * (w / 1000), targetDep.y * (h / 1000), targetDep.x * (w / 1000), targetDep.y * (h / 1000), PATH_COLOR);
       }
       return;
     }
 
-    // 2. 다른 층 이동일 때 (1F ⇄ 2F)
+    // 2. 다른 층 이동 (1F ⇄ 2F)
     // [Phase A: 계단으로 이동 중]
     if (currentPatientData.subPhase === 'TO_STAIR') {
       if (activeFloorView === curDep.floor) {
-        // 출발 층 도면: 출발 과에서 빨간원 -> 복도 -> 해당 계단까지 화살표 안내
         drawRedCurrentLocationMarker(curDep.x * (w / 1000), curDep.y * (h / 1000), '● 현재위치');
 
-        ctx.setLineDash([12, 6]);
+        ctx.setLineDash([14, 8]);
         ctx.lineDashOffset = -animationOffset;
         ctx.beginPath();
         ctx.moveTo(curDep.x * (w / 1000), curDep.y * (h / 1000));
@@ -819,16 +826,15 @@
         ctx.stroke();
         ctx.setLineDash([]);
 
-        drawArrowhead(MAIN_HALLWAY_X * (w / 1000), stairY, stairX, stairY);
+        drawArrowhead(MAIN_HALLWAY_X * (w / 1000), stairY, stairX, stairY, PATH_COLOR);
       }
     } 
-    // [Phase B: 계단을 타고 도착 층으로 전환된 후 진료과로 이동 중]
+    // [Phase B: 도착 층 계단 출구에서 진료과로 이동 중]
     else if (currentPatientData.subPhase === 'TO_DEPT') {
       if (activeFloorView === targetDep.floor) {
-        // 도착 층 도면: 우리가 내려오거나 올라온 계단을 현위치로 빨간원 표시 -> 목표 진료과까지 화살표 안내
         drawRedCurrentLocationMarker(stairX, stairY, '● 현재위치 (계단출구)');
 
-        ctx.setLineDash([12, 6]);
+        ctx.setLineDash([14, 8]);
         ctx.lineDashOffset = -animationOffset;
         ctx.beginPath();
         ctx.moveTo(stairX, stairY);
@@ -838,7 +844,7 @@
         ctx.stroke();
         ctx.setLineDash([]);
 
-        drawArrowhead(MAIN_HALLWAY_X * (w / 1000), targetDep.y * (h / 1000), targetDep.x * (w / 1000), targetDep.y * (h / 1000));
+        drawArrowhead(MAIN_HALLWAY_X * (w / 1000), targetDep.y * (h / 1000), targetDep.x * (w / 1000), targetDep.y * (h / 1000), PATH_COLOR);
       }
     }
   }
@@ -889,7 +895,6 @@
     drawHospitalMap();
   }
 
-  // 환자 화면 하단 [다음 단계] 클릭 또는 QR 스캔 시 단계 전이
   function simulateCheckInNext() {
     const curDep = DEPARTMENTS[currentPatientData.currentLoc];
     const targetKey = currentPatientData.stops[currentPatientData.activeStepIndex];
@@ -900,16 +905,14 @@
       return;
     }
 
-    // 층간 이동 시: 1단계(계단 도착) -> 2단계(목표 진료과 도착)
     if (curDep.floor !== targetDep.floor && currentPatientData.subPhase === 'TO_STAIR') {
       currentPatientData.subPhase = 'TO_DEPT';
-      activeFloorView = targetDep.floor; // 층 전환: 내려온 계단에서 목표 진료과로 화살표 표시
+      activeFloorView = targetDep.floor;
       renderAll();
       speakCurrentGuide();
       return;
     }
 
-    // 목표 진료과 도착 완료
     currentPatientData.currentLoc = targetKey;
     currentPatientData.activeStepIndex++;
     currentPatientData.subPhase = 'TO_STAIR';
