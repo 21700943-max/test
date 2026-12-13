@@ -3,7 +3,7 @@
 <head>
   <meta charset="UTF-8">
   <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no">
-  <title>부천성모 스마트 스텝 (Smart-Step) V10</title>
+  <title>부천성모 스마트 스텝 (Smart-Step) V11</title>
   <script src="https://cdnjs.cloudflare.com/ajax/libs/qrcodejs/1.0.0/qrcode.min.js"></script>
   <style>
     :root {
@@ -152,7 +152,7 @@
       <button type="button" class="btn-swap-now" onclick="applySmartSwap()">👉 추천 동선 즉시 적용 (채혈실 먼저 가기)</button>
     </div>
 
-    <!-- 부서별 실시간 수신 및 간호사 진료 완료(딸깍) 콘솔 -->
+    <!-- 부서별 실시간 수신 및 간호사 딸깍 콘솔 -->
     <div class="nurse-live-console">
       <div class="console-header">
         <div class="console-title">
@@ -285,7 +285,7 @@
     const dateStr = `${now.getFullYear()}.${pad(now.getMonth() + 1)}.${pad(now.getDate())} ${pad(now.getHours())}:${pad(now.getMinutes())}:${pad(now.getSeconds())}`;
     const el = document.getElementById('dynamicBuildTimestamp');
     if (el) {
-      el.innerHTML = `<span>⚡ 실시간 빌드: V10 (${dateStr} KST 실행중)</span>`;
+      el.innerHTML = `<span>⚡ 실시간 빌드: V11 (${dateStr} KST 근본해결/층간뷰동기화)</span>`;
     }
   }
 
@@ -813,7 +813,17 @@
       document.getElementById('voiceMessage').innerText = '수납처 방문 또는 안전하게 귀가하세요. 수고하셨습니다.';
     }
 
-    if (curDep) switchFloorDisplay(curDep.floor);
+    // [버그 근본 해결]: 층간 이동 시 목적지 층이 우선 보이도록 하되, 강제 재설정으로 인한 뷰 왜곡 방지
+    if (targetDep && targetDep.floor !== curDep.floor) {
+      activeFloorView = targetDep.floor;
+      document.getElementById('tab1F').classList.toggle('active', activeFloorView === '1F');
+      document.getElementById('tab2F').classList.toggle('active', activeFloorView === '2F');
+    } else if (curDep) {
+      activeFloorView = curDep.floor;
+      document.getElementById('tab1F').classList.toggle('active', activeFloorView === '1F');
+      document.getElementById('tab2F').classList.toggle('active', activeFloorView === '2F');
+    }
+
     drawHospitalMap();
   }
 
