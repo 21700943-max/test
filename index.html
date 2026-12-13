@@ -3,7 +3,7 @@
 <head>
   <meta charset="UTF-8">
   <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no">
-  <title>부천성모 스마트 스텝 (Smart-Step) V7</title>
+  <title>부천성모 스마트 스텝 (Smart-Step) V8</title>
   <script src="https://cdnjs.cloudflare.com/ajax/libs/qrcodejs/1.0.0/qrcode.min.js"></script>
   <style>
     :root {
@@ -135,7 +135,7 @@
           <span>🏥 부천성모 스마트 관제센터</span>
         </div>
         <div class="build-timestamp">
-          <span>⚡ 빌드: V7 (2026.12.13 19:40 KST 층간계단강제/CSS복구)</span>
+          <span>⚡ 빌드: V8 (2026.12.13 20:00 KST 상단계단/도면좌표 완전일치)</span>
         </div>
       </div>
       <span class="badge">외래 지능형 오케스트레이션</span>
@@ -297,18 +297,18 @@
     '1F_PHA': 10
   };
 
-  // 1F / 2F 정밀 부서 및 통로 좌표계
+  // 1F / 2F 정밀 부서 및 통로 좌표계 (상단계단 y:320, 하단계단 y:570 층간 완전 일치)
   const DEPARTMENTS = {
     // 1층 부서
     '1F_REG':  { name: '정문/안내',   floor: '1F', x: 500, y: 920, w: 120, h: 40,  color: '#F1F5F9' },
     '1F_RAD':  { name: '영상의학팀',   floor: '1F', x: 220, y: 440, w: 330, h: 560, color: '#84CC16', isZone: true, sub: '(CT, MRI, 일반촬영)' },
     '1F_BLD':  { name: '채혈실',       floor: '1F', x: 565, y: 495, w: 75,  h: 80,  color: '#CBD5E1' },
     '1F_EMG':  { name: '응급의료센터', floor: '1F', x: 760, y: 510, w: 310, h: 360, color: '#E2E8F0', isZone: true },
-    '1F_US':   { name: '초음파실',     floor: '1F', x: 865, y: 295, w: 110, h: 55,  color: '#CBD5E1' },
+    '1F_US':   { name: '초음파실',     floor: '1F', x: 865, y: 320, w: 110, h: 55,  color: '#CBD5E1' },
     '1F_REF':  { name: '진료협력센터', floor: '1F', x: 660, y: 725, w: 110, h: 55,  color: '#CBD5E1' },
     '1F_PHA':  { name: '약국',         floor: '1F', x: 200, y: 800, w: 160, h: 180, color: '#CBD5E1' },
-    '1F_STAIR_UP': { name: '상단계단', floor: '1F', x: 430, y: 240 },
-    '1F_STAIR_DN': { name: '하단계단', floor: '1F', x: 430, y: 575 },
+    '1F_STAIR_UP': { name: '상단계단', floor: '1F', x: 430, y: 320 },
+    '1F_STAIR_DN': { name: '하단계단', floor: '1F', x: 430, y: 570 },
     '1F_EV':       { name: '중앙 E/V',  floor: '1F', x: 540, y: 320 },
 
     // 2층 부서
@@ -317,17 +317,17 @@
     '2F_NS_S': { name: '신경외과',     floor: '2F', x: 325, y: 835, w: 145, h: 75,  color: '#E2E8F0' },
     '2F_MED':  { name: '내과',         floor: '2F', x: 560, y: 835, w: 300, h: 75,  color: '#1D4ED8', isZone: true },
     '2F_PSY':  { name: '정신건강의학과', floor: '2F', x: 785, y: 835, w: 125, h: 75,  color: '#E2E8F0' },
-    '2F_INJ':  { name: '주사실',       floor: '2F', x: 280, y: 575, w: 140, h: 75,  color: '#CBD5E1' },
-    '2F_PED':  { name: '소아청소년과', floor: '2F', x: 280, y: 470, w: 140, h: 75,  color: '#E2E8F0' },
-    '2F_OBGY': { name: '산부인과',     floor: '2F', x: 145, y: 410, w: 180, h: 190, color: '#E2E8F0' },
-    '2F_DIA':  { name: '당뇨병센터',   floor: '2F', x: 365, y: 240, w: 160, h: 115, color: '#E2E8F0' },
+    '2F_INJ':  { name: '주사실',       floor: '2F', x: 280, y: 530, w: 140, h: 75,  color: '#CBD5E1' },
+    '2F_PED':  { name: '소아청소년과', floor: '2F', x: 280, y: 440, w: 140, h: 70,  color: '#E2E8F0' },
+    '2F_OBGY': { name: '산부인과',     floor: '2F', x: 145, y: 390, w: 170, h: 180, color: '#E2E8F0' },
+    '2F_DIA':  { name: '당뇨병센터',   floor: '2F', x: 310, y: 220, w: 150, h: 100, color: '#E2E8F0' },
     '2F_URO':  { name: '비뇨의학과',   floor: '2F', x: 760, y: 355, w: 310, h: 95,  color: '#E2E8F0' },
     '2F_OS':   { name: '정형외과',     floor: '2F', x: 760, y: 460, w: 310, h: 95,  color: '#E2E8F0' },
     '2F_PARK': { name: '하늘공원',     floor: '2F', x: 760, y: 590, w: 310, h: 155, color: '#E2E8F0' },
     '2F_VAS':  { name: '혈관센터',     floor: '2F', x: 560, y: 535, w: 65,  h: 200, color: '#CBD5E1' },
-    '2F_STAIR_UP': { name: '상단계단', floor: '2F', x: 430, y: 350 },
-    '2F_STAIR_DN': { name: '하단계단', floor: '2F', x: 430, y: 560 },
-    '2F_EV':       { name: '중앙 E/V',  floor: '2F', x: 540, y: 295 }
+    '2F_STAIR_UP': { name: '상단계단', floor: '2F', x: 430, y: 320 },
+    '2F_STAIR_DN': { name: '하단계단', floor: '2F', x: 430, y: 570 },
+    '2F_EV':       { name: '중앙 E/V',  floor: '2F', x: 540, y: 320 }
   };
 
   const DEP_OPTIONS_HTML = `
@@ -639,14 +639,14 @@
       }
     });
 
-    // 계단 표기
-    drawStairIcon(430 * (w / 1000), (activeFloorView === '1F' ? 240 : 350) * (h / 1000), '상단계단');
-    drawStairIcon(430 * (w / 1000), (activeFloorView === '1F' ? 575 : 560) * (h / 1000), '하단계단');
+    // 계단 표기 (1F, 2F 상단계단 y:320, 하단계단 y:570 동일 위치 고정)
+    drawStairIcon(430 * (w / 1000), 320 * (h / 1000), '상단계단');
+    drawStairIcon(430 * (w / 1000), 570 * (h / 1000), '하단계단');
 
-    // 이동 점선 경로 (계단 침범 방지 + 층간 계단 출발점 매핑)
+    // 이동 점선 경로
     drawNavigationPath(w, h);
 
-    // 현재 위치 빨간색 타겟 마커
+    // 현재 위치 마커 렌더링
     const curDep = DEPARTMENTS[currentPatientData.currentLoc];
     const targetKey = currentPatientData.stops[currentPatientData.activeStepIndex];
     const targetDep = DEPARTMENTS[targetKey];
@@ -716,15 +716,17 @@
     ctx.setLineDash([10, 6]);
     ctx.beginPath();
 
-    // 1. 같은 층 이동
-    if (curDep.floor === targetDep.floor && curDep.floor === activeFloorView) {
-      ctx.moveTo(curDep.x * (w / 1000), curDep.y * (h / 1000));
-      ctx.lineTo(480 * (w / 1000), curDep.y * (h / 1000));
-      ctx.lineTo(480 * (w / 1000), targetDep.y * (h / 1000));
-      ctx.lineTo(targetDep.x * (w / 1000), targetDep.y * (h / 1000));
-      ctx.stroke();
+    // 1. 같은 층 이동 (1층-1층 또는 2층-2층)
+    if (curDep.floor === targetDep.floor) {
+      if (curDep.floor === activeFloorView) {
+        ctx.moveTo(curDep.x * (w / 1000), curDep.y * (h / 1000));
+        ctx.lineTo(480 * (w / 1000), curDep.y * (h / 1000));
+        ctx.lineTo(480 * (w / 1000), targetDep.y * (h / 1000));
+        ctx.lineTo(targetDep.x * (w / 1000), targetDep.y * (h / 1000));
+        ctx.stroke();
+      }
     } 
-    // 2. 다른 층으로 이동 (층간 이동 - 반드시 선택 계단을 거침)
+    // 2. 다른 층 이동 (1층 ⇄ 2층): 반드시 선택된 계단을 거쳐서 이동
     else {
       const isFrom2F = (curDep.floor === '2F');
       const stairPref = currentPatientData.stairPref;
