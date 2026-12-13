@@ -3,7 +3,7 @@
 <head>
   <meta charset="UTF-8">
   <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no">
-  <title>부천성모 스마트 스텝 (Smart-Step) V43</title>
+  <title>부천성모 스마트 스텝 (Smart-Step) V44</title>
   <script src="https://cdnjs.cloudflare.com/ajax/libs/qrcodejs/1.0.0/qrcode.min.js"></script>
   <style>
     :root {
@@ -396,7 +396,7 @@
           <span>🏥 부천성모 스마트 관제센터</span>
         </div>
         <div class="build-timestamp" id="dynamicBuildTimestamp">
-          <span>⚡ 실시간 빌드: V43 (현재위치우측하단배지/도면완전보존)</span>
+          <span>⚡ 실시간 빌드: V44 (최단거리계단자동라우팅/도면완전보존)</span>
         </div>
       </div>
       <span class="badge">외래 지능형 오케스트레이션</span>
@@ -502,7 +502,7 @@
     <div class="form-group">
       <label class="form-label">층간 이동 기본 계단 (1F ⇄ 2F)</label>
       <select id="stairPreference" onchange="onRouteConfigChanged()">
-        <option value="AUTO" selected>스마트 최단 거리 계단 자동 선택</option>
+        <option value="AUTO" selected>스마트 최단 거리 계단 자동 선택 (추천)</option>
         <option value="UPPER">상단 계단 우선 (북측 신속 이동)</option>
         <option value="LOWER">하단 계단 우선 (남측/정문 방향)</option>
       </select>
@@ -633,7 +633,7 @@
     const dateStr = `${now.getFullYear()}.${pad(now.getMonth() + 1)}.${pad(now.getDate())} ${pad(now.getHours())}:${pad(now.getMinutes())}:${pad(now.getSeconds())}`;
     const el = document.getElementById('dynamicBuildTimestamp');
     if (el) {
-      el.innerHTML = `<span>⚡ 실시간 빌드: V43 (${dateStr} KST 현재위치우측하단배지/도면완전보존)</span>`;
+      el.innerHTML = `<span>⚡ 실시간 빌드: V44 (${dateStr} KST 최단거리계단자동라우팅/도면완전보존)</span>`;
     }
   }
 
@@ -1201,14 +1201,29 @@
     drawHospitalMap();
   }
 
+  // [핵심 업그레이드] 총 보행 거리(맨해튼 복도 거리) 실시간 계산 기반 최단 경로 계단 자동 선택
   function resolveOptimalStair(curDep, targetDep) {
     if (currentPatientData.stairPref === 'UPPER') return 'UPPER';
     if (currentPatientData.stairPref === 'LOWER') return 'LOWER';
 
-    const curY = curDep.door ? curDep.door.y : 500;
-    const tarY = targetDep.door ? targetDep.door.y : 500;
-    if (tarY < 450 || curY < 450) return 'UPPER';
-    return 'LOWER';
+    const curDoor = curDep.door || { x: 500, y: 500 };
+    const tarDoor = targetDep.door || { x: 500, y: 500 };
+
+    const stairUpCur = curDep.floor === '1F' ? DEPARTMENTS['1F_STAIR_UP'] : DEPARTMENTS['2F_STAIR_UP'];
+    const stairDnCur = curDep.floor === '1F' ? DEPARTMENTS['1F_STAIR_DN'] : DEPARTMENTS['2F_STAIR_DN'];
+
+    const stairUpTar = targetDep.floor === '1F' ? DEPARTMENTS['1F_STAIR_UP'] : DEPARTMENTS['2F_STAIR_UP'];
+    const stairDnTar = targetDep.floor === '1F' ? DEPARTMENTS['1F_STAIR_DN'] : DEPARTMENTS['2F_STAIR_DN'];
+
+    // 상단계단 경유 시: [출발지 -> 상단계단] + [상단계단 -> 목적지] 보행 거리 합산
+    const distUp = (Math.abs(curDoor.y - stairUpCur.door.y) + Math.abs(curDoor.x - stairUpCur.door.x)) +
+                   (Math.abs(tarDoor.y - stairUpTar.door.y) + Math.abs(tarDoor.x - stairUpTar.door.x));
+
+    // 하단계단 경유 시: [출발지 -> 하단계단] + [하단계단 -> 목적지] 보행 거리 합산
+    const distDn = (Math.abs(curDoor.y - stairDnCur.door.y) + Math.abs(curDoor.x - stairDnCur.door.x)) +
+                   (Math.abs(tarDoor.y - stairDnTar.door.y) + Math.abs(tarDoor.x - stairDnTar.door.x));
+
+    return distUp <= distDn ? 'UPPER' : 'LOWER';
   }
 
   // [절대 보존] 도면 렌더링 엔진 (큰 핀 마커 제거, 자그마한 우측 하단 배지로 대체)
