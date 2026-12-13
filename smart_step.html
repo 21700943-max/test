@@ -1,0 +1,666 @@
+<!DOCTYPE html>
+<html lang="ko">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no">
+  <title>가톨릭대학교 부천성모병원 - 스마트 스텝</title>
+  <!-- QR 코드 생성 라이브러리 (CDN) -->
+  <script src="https://cdnjs.cloudflare.com/ajax/libs/qrcodejs/1.0.0/qrcode.min.js"></script>
+  <style>
+    :root {
+      --cmc-blue: #003893;
+      --cmc-light-blue: #e8f0fe;
+      --safety-orange: #ff5722;
+      --success-green: #28a745;
+      --gray-bg: #f8f9fa;
+      --text-main: #212529;
+      --text-sub: #6c757d;
+      --border-color: #dee2e6;
+    }
+
+    * {
+      box-sizing: border-box;
+      margin: 0;
+      padding: 0;
+      font-family: -apple-system, BlinkMacSystemFont, "Pretendard", "Apple SD Gothic Neo", "Malgun Gothic", sans-serif;
+    }
+
+    body {
+      background-color: #343a40;
+      display: flex;
+      justify-content: center;
+      align-items: center;
+      min-height: 100vh;
+      padding: 20px 0;
+    }
+
+    /* 스마트폰 단독 접속 시 배경 맞춤 */
+    body.mobile-only {
+      background-color: var(--gray-bg);
+      padding: 0;
+      align-items: flex-start;
+    }
+
+    .simulator-container {
+      display: flex;
+      gap: 30px;
+      flex-wrap: wrap;
+      justify-content: center;
+      width: 100%;
+      max-width: 1100px;
+    }
+
+    /* 환자용 스마트폰 프레임 */
+    .phone-frame {
+      width: 390px;
+      height: 844px;
+      background: var(--gray-bg);
+      border-radius: 40px;
+      box-shadow: 0 25px 50px -12px rgba(0, 0, 0, 0.5);
+      border: 12px solid #1a1a1a;
+      position: relative;
+      overflow: hidden;
+      display: flex;
+      flex-direction: column;
+    }
+
+    /* 실제 스마트폰 브라우저로 열렸을 때 전체 화면 최적화 */
+    body.mobile-only .phone-frame {
+      width: 100vw;
+      min-height: 100vh;
+      height: auto;
+      border: none;
+      border-radius: 0;
+      box-shadow: none;
+    }
+
+    /* 관리자 프레임 */
+    .admin-frame {
+      width: 580px;
+      height: 844px;
+      background: #ffffff;
+      border-radius: 20px;
+      box-shadow: 0 20px 40px rgba(0,0,0,0.4);
+      border: 4px solid #495057;
+      display: flex;
+      flex-direction: column;
+      overflow: hidden;
+    }
+
+    /* 상단 헤더 */
+    .app-header {
+      background: #ffffff;
+      padding: 16px 20px;
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+      border-bottom: 1px solid var(--border-color);
+    }
+    .app-header .logo {
+      font-size: 16px;
+      font-weight: 800;
+      color: var(--cmc-blue);
+      display: flex;
+      align-items: center;
+      gap: 6px;
+    }
+    .tts-btn {
+      background: var(--cmc-light-blue);
+      color: var(--cmc-blue);
+      border: 1px solid var(--cmc-blue);
+      padding: 6px 12px;
+      border-radius: 20px;
+      font-size: 13px;
+      font-weight: bold;
+      cursor: pointer;
+      display: flex;
+      align-items: center;
+      gap: 4px;
+    }
+
+    /* 환자 상태 카드 */
+    .patient-status-card {
+      background: #ffffff;
+      margin: 14px 16px;
+      padding: 16px;
+      border-radius: 16px;
+      box-shadow: 0 4px 12px rgba(0,0,0,0.06);
+    }
+    .patient-name {
+      font-size: 20px;
+      font-weight: bold;
+      color: var(--text-main);
+      margin-bottom: 4px;
+    }
+    .next-target {
+      font-size: 18px;
+      font-weight: 800;
+      color: var(--safety-orange);
+      margin-bottom: 6px;
+    }
+    .current-loc-badge {
+      display: inline-block;
+      background: #f1f3f5;
+      color: #495057;
+      padding: 4px 8px;
+      border-radius: 6px;
+      font-size: 12px;
+      font-weight: 600;
+    }
+
+    /* 여정 단계 슬라이더 */
+    .journey-section {
+      padding: 0 16px;
+      margin-bottom: 12px;
+    }
+    .journey-title {
+      font-size: 13px;
+      font-weight: bold;
+      color: var(--text-sub);
+      margin-bottom: 6px;
+    }
+    .journey-flow {
+      display: flex;
+      gap: 8px;
+      overflow-x: auto;
+      padding-bottom: 4px;
+    }
+    .step-card {
+      min-width: 105px;
+      background: #ffffff;
+      padding: 10px;
+      border-radius: 10px;
+      border: 1px solid var(--border-color);
+      flex-shrink: 0;
+      text-align: center;
+    }
+    .step-card.active {
+      border: 2px solid var(--safety-orange);
+      background: #fff8f5;
+    }
+    .step-card.completed {
+      opacity: 0.5;
+      background: #e9ecef;
+    }
+    .step-num {
+      font-size: 11px;
+      font-weight: bold;
+      color: var(--text-sub);
+      margin-bottom: 2px;
+    }
+    .step-card.active .step-num {
+      color: var(--safety-orange);
+    }
+    .step-name {
+      font-size: 14px;
+      font-weight: bold;
+      color: var(--text-main);
+    }
+
+    /* 2D 지도 영역 */
+    .map-container {
+      flex: 1;
+      background: #ffffff;
+      margin: 0 16px 12px 16px;
+      border-radius: 16px;
+      padding: 14px;
+      box-shadow: 0 4px 12px rgba(0,0,0,0.06);
+      display: flex;
+      flex-direction: column;
+    }
+    .map-view {
+      flex: 1;
+      min-height: 250px;
+      background: #eef2f7;
+      border-radius: 12px;
+      position: relative;
+      overflow: hidden;
+      border: 1px solid #d0d7de;
+    }
+
+    .map-room {
+      position: absolute;
+      background: #ffffff;
+      border: 2px solid #adb5bd;
+      border-radius: 8px;
+      display: flex;
+      justify-content: center;
+      align-items: center;
+      font-size: 12px;
+      font-weight: bold;
+      color: #495057;
+      text-align: center;
+    }
+    .map-room.target {
+      border: 2px solid var(--safety-orange);
+      background: #fff3e0;
+      color: var(--safety-orange);
+      animation: pulse-border 1.5s infinite;
+    }
+
+    .user-marker {
+      position: absolute;
+      width: 20px;
+      height: 20px;
+      background: var(--safety-orange);
+      border: 3px solid #ffffff;
+      border-radius: 50%;
+      box-shadow: 0 0 10px rgba(255, 87, 34, 0.7);
+      transition: all 0.6s cubic-bezier(0.4, 0, 0.2, 1);
+      z-index: 10;
+    }
+    .user-marker::after {
+      content: "내 위치";
+      position: absolute;
+      top: -18px;
+      left: 50%;
+      transform: translateX(-50%);
+      background: rgba(0,0,0,0.75);
+      color: #fff;
+      font-size: 10px;
+      padding: 1px 4px;
+      border-radius: 4px;
+      white-space: nowrap;
+    }
+
+    .guide-text-box {
+      margin-top: 10px;
+      background: var(--cmc-light-blue);
+      padding: 10px;
+      border-radius: 8px;
+      border-left: 4px solid var(--cmc-blue);
+    }
+    .guide-text-box p {
+      font-size: 13px;
+      font-weight: bold;
+      color: var(--cmc-blue);
+      line-height: 1.4;
+    }
+
+    /* 하단 액션 바 */
+    .app-footer {
+      background: #ffffff;
+      padding: 12px 16px;
+      border-top: 1px solid var(--border-color);
+      display: flex;
+      gap: 10px;
+    }
+    .footer-btn {
+      flex: 1;
+      padding: 12px;
+      border-radius: 10px;
+      font-size: 13px;
+      font-weight: bold;
+      text-align: center;
+      cursor: pointer;
+      border: none;
+    }
+    .btn-faq { background: #f1f3f5; color: var(--text-main); }
+    .btn-call { background: var(--cmc-blue); color: #ffffff; }
+
+    /* 모바일 실폰 접속 시 나타나는 기둥 스캔 버튼 */
+    .mobile-scan-sim {
+      display: none;
+      padding: 10px 16px 14px 16px;
+      background: #ffffff;
+      border-top: 1px solid var(--border-color);
+    }
+    body.mobile-only .mobile-scan-sim {
+      display: block;
+    }
+
+    /* 관리자 화면 스타일 */
+    .admin-header {
+      background: var(--cmc-blue);
+      color: #ffffff;
+      padding: 16px 20px;
+      font-size: 17px;
+      font-weight: bold;
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+    }
+    .admin-body {
+      padding: 18px;
+      flex: 1;
+      overflow-y: auto;
+    }
+    .admin-section {
+      margin-bottom: 20px;
+    }
+    .admin-section h3 {
+      font-size: 14px;
+      color: var(--text-main);
+      margin-bottom: 8px;
+      border-left: 4px solid var(--cmc-blue);
+      padding-left: 8px;
+    }
+    .form-control {
+      width: 100%;
+      padding: 10px;
+      border-radius: 8px;
+      border: 1px solid var(--border-color);
+      font-size: 14px;
+      margin-bottom: 8px;
+    }
+    .tag-container {
+      display: flex;
+      flex-wrap: wrap;
+      gap: 6px;
+      margin-top: 4px;
+    }
+    .route-tag {
+      background: var(--cmc-light-blue);
+      color: var(--cmc-blue);
+      padding: 5px 10px;
+      border-radius: 6px;
+      font-size: 12px;
+      font-weight: bold;
+    }
+    .admin-action-btn {
+      width: 100%;
+      background: var(--cmc-blue);
+      color: #fff;
+      padding: 14px;
+      border-radius: 10px;
+      border: none;
+      font-size: 15px;
+      font-weight: bold;
+      cursor: pointer;
+    }
+    .qr-result-box {
+      margin-top: 16px;
+      padding: 16px;
+      background: var(--gray-bg);
+      border-radius: 12px;
+      text-align: center;
+      border: 2px dashed #ced4da;
+    }
+    #qrcode {
+      display: flex;
+      justify-content: center;
+      margin: 10px 0;
+    }
+
+    .checkpoint-simulator {
+      background: #e9ecef;
+      padding: 12px;
+      border-radius: 10px;
+      margin-top: 14px;
+    }
+    .checkpoint-btn-group {
+      display: flex;
+      gap: 6px;
+      margin-top: 8px;
+    }
+    .cp-btn {
+      flex: 1;
+      background: #fff;
+      border: 1px solid #ced4da;
+      padding: 8px;
+      border-radius: 6px;
+      font-size: 11px;
+      cursor: pointer;
+      font-weight: 600;
+    }
+
+    @keyframes pulse-border {
+      0% { box-shadow: 0 0 0 0 rgba(255, 87, 34, 0.4); }
+      70% { box-shadow: 0 0 0 8px rgba(255, 87, 34, 0); }
+      100% { box-shadow: 0 0 0 0 rgba(255, 87, 34, 0); }
+    }
+  </style>
+</head>
+<body>
+
+<div class="simulator-container" id="simulatorContainer">
+
+  <!-- ==================== [1] 간호사 관리자 화면 (PC 모드 전용) ==================== -->
+  <div class="admin-frame" id="adminFrame">
+    <div class="admin-header">
+      <span>🏥 부천성모 스마트 스텝 - 간호사 관리자</span>
+      <span style="font-size: 12px; font-weight: normal; background: rgba(255,255,255,0.2); padding: 3px 8px; border-radius: 12px;">외래 접수처</span>
+    </div>
+    <div class="admin-body">
+      <div class="admin-section">
+        <h3>1. 환자 정보 선택</h3>
+        <select class="form-control" id="patientSelect">
+          <option value="김성모">421203 - 김성모 환자 (78세 / 순환기내과)</option>
+          <option value="이부천">583921 - 이부천 환자 (82세 / 정형외과)</option>
+          <option value="박마리아">771209 - 박마리아 환자 (69세 / 내분비내과)</option>
+        </select>
+      </div>
+
+      <div class="admin-section">
+        <h3>2. 외래 이동 코스 지정</h3>
+        <div class="tag-container">
+          <div class="route-tag">1. 수납처 (본관 1층)</div>
+          <div class="route-tag">➔ 2. 채혈실 (본관 2층)</div>
+          <div class="route-tag">➔ 3. 영상의학과 (지하 1층)</div>
+          <div class="route-tag">➔ 4. 진료실</div>
+        </div>
+      </div>
+
+      <button class="admin-action-btn" onclick="generateMagicLink()">
+        🚀 3초 동선 확정 & 스마트폰 스캔용 실제 QR 발급
+      </button>
+
+      <!-- 생성된 QR 박스 -->
+      <div class="qr-result-box" id="qrResultArea" style="display:block;">
+        <h4 style="color: var(--cmc-blue); font-size: 14px;">[발행 완료] 스마트폰 카메라로 아래 QR을 찍어보세요!</h4>
+        <p style="font-size: 11px; color: var(--text-sub); margin-top: 2px;">
+          아이폰/갤럭시 기본 카메라를 켜고 화면의 QR을 비추면 환자 전용 화면이 열립니다.
+        </p>
+        <div id="qrcode"></div>
+        <p style="font-size: 11px; color: #495057; word-break: break-all;" id="qrUrlText"></p>
+      </div>
+
+      <!-- 기둥 QR 시뮬레이션 -->
+      <div class="checkpoint-simulator">
+        <strong style="font-size: 12px; color: #343a40;">📍 [심사위원 시연] 복도 기둥 QR 스캔 시뮬레이션</strong>
+        <p style="font-size: 11px; color: #6c757d;">환자가 이동 중 기둥의 QR을 찍었을 때 지도 갱신을 확인합니다.</p>
+        <div class="checkpoint-btn-group">
+          <button class="cp-btn" onclick="simulateScan('B-10', '1층 로비 원무과 앞', 40, 210, '1층 원무과 앞입니다. 2층 채혈실로 이동하기 위해 중앙 엘리베이터를 타세요.')">1층 원무과 QR</button>
+          <button class="cp-btn" onclick="simulateScan('B-12', '본관 2층 엘리베이터 앞', 140, 150, '2층에 도착하셨습니다. 엘리베이터를 등지고 오른쪽 복도로 20미터 직진하세요.')">2층 E/V QR</button>
+          <button class="cp-btn" onclick="simulateScan('C-04', '2층 채혈실 입구', 240, 60, '채혈실 입구에 도착하셨습니다. 번호표를 뽑고 대기해 주세요.')">채혈실 입구 QR</button>
+        </div>
+      </div>
+
+    </div>
+  </div>
+
+
+  <!-- ==================== [2] 환자용 실제 모바일 웹 화면 ==================== -->
+  <div class="phone-frame" id="phoneFrame">
+    <!-- 헤더 -->
+    <div class="app-header">
+      <div class="logo">
+        <span>🏥</span>
+        <span>부천성모 스마트 스텝</span>
+      </div>
+      <button class="tts-btn" onclick="speakGuide()">
+        <span>🔊</span>
+        <span>음성 듣기</span>
+      </button>
+    </div>
+
+    <!-- 환자 상태 카드 -->
+    <div class="patient-status-card">
+      <div class="patient-name" id="uiPatientName">김성모 환자님</div>
+      <div class="next-target" id="uiNextTarget">📢 다음 목적지: [2. 채혈실]</div>
+      <div class="current-loc-badge" id="uiCurrentLoc">📍 현재 위치: 본관 2층 엘리베이터 앞</div>
+    </div>
+
+    <!-- 여정 진행 슬라이더 -->
+    <div class="journey-section">
+      <div class="journey-title">오늘의 진료 여정</div>
+      <div class="journey-flow">
+        <div class="step-card completed">
+          <div class="step-num">1단계 ✔️</div>
+          <div class="step-name">수납처</div>
+        </div>
+        <div class="step-card active">
+          <div class="step-num">2단계 👉</div>
+          <div class="step-name">채혈실</div>
+        </div>
+        <div class="step-card">
+          <div class="step-num">3단계 ⏰</div>
+          <div class="step-name">영상의학과</div>
+        </div>
+        <div class="step-card">
+          <div class="step-num">4단계 ⏰</div>
+          <div class="step-name">진료실</div>
+        </div>
+      </div>
+    </div>
+
+    <!-- 2D 길안내 지도 -->
+    <div class="map-container">
+      <div style="font-size: 12px; font-weight: bold; color: var(--text-sub); margin-bottom: 6px;">
+        안심 이동 지도 (2층 평면도)
+      </div>
+      <div class="map-view" id="mapView">
+        <div class="map-room" style="top: 15px; left: 15px; width: 85px; height: 50px;">원무/접수</div>
+        <div class="map-room target" style="top: 15px; right: 15px; width: 85px; height: 55px;">🚩 채혈실</div>
+        <div class="map-room" style="bottom: 15px; left: 15px; width: 85px; height: 50px;">엘리베이터</div>
+        <div class="map-room" style="bottom: 15px; right: 15px; width: 85px; height: 50px;">영상의학과</div>
+
+        <!-- 내 위치 마커 -->
+        <div class="user-marker" id="userMarker" style="top: 150px; left: 140px;"></div>
+
+        <!-- 경로 점선 -->
+        <svg style="position: absolute; width: 100%; height: 100%; pointer-events: none;">
+          <line id="routeLine" x1="150" y1="160" x2="250" y2="60" 
+                stroke="#ff5722" stroke-width="4" stroke-dasharray="6,6" />
+        </svg>
+      </div>
+
+      <!-- 텍스트 길 안내 -->
+      <div class="guide-text-box">
+        <p id="uiGuideVoiceText">
+          "어르신, 엘리베이터를 등지고 오른쪽 복도로 약 20미터 직진하시면 주황색 간판의 채혈실이 있습니다."
+        </p>
+      </div>
+    </div>
+
+    <!-- 스마트폰 접속 시 나타나는 기둥 스캔 체험 버튼 -->
+    <div class="mobile-scan-sim">
+      <span style="font-size: 11px; font-weight: bold; color: var(--text-sub);">[기둥 QR 스캔 시뮬레이션]</span>
+      <div style="display: flex; gap: 6px; margin-top: 4px;">
+        <button class="cp-btn" onclick="simulateScan('B-10', '1층 원무과 앞', 40, 210, '1층입니다. 2층 채혈실로 가기 위해 엘리베이터를 타세요.')">1층 기둥</button>
+        <button class="cp-btn" onclick="simulateScan('B-12', '2층 E/V 앞', 140, 150, '2층입니다. 오른쪽으로 20미터 직진하세요.')">2층 기둥</button>
+        <button class="cp-btn" onclick="simulateScan('C-04', '채혈실 앞', 240, 60, '채혈실에 도착하셨습니다. 번호표를 뽑아주세요.')">채혈실 앞</button>
+      </div>
+    </div>
+
+    <!-- 하단 편의 바 -->
+    <div class="app-footer">
+      <button class="footer-btn btn-faq" onclick="showFaq()">❓ FAQ</button>
+      <button class="footer-btn btn-call" onclick="callHelp()">🚨 간호사 호출</button>
+    </div>
+  </div>
+
+</div>
+
+<script>
+  let currentPatientName = "김성모";
+  let currentVoiceText = "어르신, 엘리베이터를 등지고 오른쪽 복도로 약 20미터 직진하시면 주황색 간판의 채혈실이 있습니다.";
+
+  // URL 파라미터 파싱 (?patient=김성모&mode=patient)
+  function initMode() {
+    const params = new URLSearchParams(window.location.search);
+    const pName = params.get('patient');
+    const mode = params.get('mode');
+
+    // 모바일 접속이거나 URL 파라미터에 patient가 있는 경우: 환자 전용 화면으로 렌더링
+    const isMobileDevice = /Android|iPhone|iPad|iPod/i.test(navigator.userAgent);
+    if (mode === 'patient' || isMobileDevice || (pName && window.innerWidth < 768)) {
+      document.body.classList.add('mobile-only');
+      document.getElementById('adminFrame').style.display = 'none';
+      if (pName) {
+        currentPatientName = decodeURIComponent(pName);
+        document.getElementById('uiPatientName').innerText = currentPatientName + " 환자님";
+      }
+    } else {
+      // PC 관리자 모드일 경우 즉시 QR 생성
+      generateMagicLink();
+    }
+  }
+
+  // QR 코드 실시간 생성 (현재 도메인 기반 URL 주입)
+  function generateMagicLink() {
+    const pSelect = document.getElementById("patientSelect");
+    currentPatientName = pSelect.value;
+    document.getElementById("uiPatientName").innerText = currentPatientName + " 환자님";
+
+    // 현재 접속된 웹 주소의 origin과 pathname을 가져와 스마트폰 접속 링크 생성
+    let baseUrl = window.location.href.split('?')[0];
+    
+    // 만약 로컬 file:/// 로 열었을 경우 안내 처리
+    let targetUrl = "";
+    if (baseUrl.startsWith("file://")) {
+      targetUrl = "https://cmc-smart-step.web.app/?patient=" + encodeURIComponent(currentPatientName) + "&mode=patient";
+      document.getElementById("qrUrlText").innerHTML = 
+        `<span style="color:#d9534f; font-weight:bold;">⚠️ 로컬 파일로 열려 있습니다.</span><br>` +
+        `실제 스마트폰으로 스캔하려면 아래 3번 항목의 <strong>'GitHub Pages 무료 배포(3분)'</strong>를 진행해 주세요.<br>` +
+        `시뮬레이션 주소: ${targetUrl}`;
+    } else {
+      targetUrl = baseUrl + "?patient=" + encodeURIComponent(currentPatientName) + "&mode=patient";
+      document.getElementById("qrUrlText").innerText = targetUrl;
+    }
+
+    const qrContainer = document.getElementById("qrcode");
+    qrContainer.innerHTML = "";
+    new QRCode(qrContainer, {
+      text: targetUrl,
+      width: 130,
+      height: 130,
+      colorDark: "#003893",
+      colorLight: "#ffffff"
+    });
+  }
+
+  // 복도 기둥 QR 스캔 시뮬레이션
+  function simulateScan(poleId, locName, x, y, speech) {
+    document.getElementById("uiCurrentLoc").innerText = `📍 현재 위치: ${locName} (${poleId})`;
+
+    const marker = document.getElementById("userMarker");
+    marker.style.left = x + "px";
+    marker.style.top = y + "px";
+
+    const line = document.getElementById("routeLine");
+    line.setAttribute("x1", x + 10);
+    line.setAttribute("y1", y + 10);
+
+    currentVoiceText = speech;
+    document.getElementById("uiGuideVoiceText").innerText = `"${speech}"`;
+
+    speakGuide();
+  }
+
+  // Web Speech API 음성 재생
+  function speakGuide() {
+    if ('speechSynthesis' in window) {
+      window.speechSynthesis.cancel();
+      const utter = new SpeechSynthesisUtterance(currentVoiceText);
+      utter.lang = 'ko-KR';
+      utter.rate = 0.85;
+      window.speechSynthesis.speak(utter);
+    } else {
+      alert(currentVoiceText);
+    }
+  }
+
+  function showFaq() {
+    alert("🚻 화장실: 현재 위치 좌측 5m\n☕ 정수기: 채혈실 입구 맞은편");
+  }
+
+  function callHelp() {
+    alert("🚨 외래간호 스테이션으로 호출 알림이 전송되었습니다.\n직원이 곧 찾아옵니다.");
+  }
+
+  window.onload = initMode;
+</script>
+
+</body>
+</html>
