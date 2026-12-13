@@ -3,7 +3,7 @@
 <head>
   <meta charset="UTF-8">
   <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no">
-  <title>부천성모 스마트 스텝 (Smart-Step) V12</title>
+  <title>부천성모 스마트 스텝 (Smart-Step) V13</title>
   <script src="https://cdnjs.cloudflare.com/ajax/libs/qrcodejs/1.0.0/qrcode.min.js"></script>
   <style>
     :root {
@@ -163,6 +163,7 @@
           <option value="1F_BLD">내 부서: [1층 채혈실]</option>
           <option value="1F_RAD">내 부서: [1층 영상의학팀]</option>
           <option value="2F_DENT">내 부서: [2층 치과]</option>
+          <option value="1F_EMG">내 부서: [1층 응급의료센터]</option>
         </select>
       </div>
 
@@ -178,8 +179,17 @@
       <div style="display: flex; gap: 8px;">
         <input type="text" id="patientNameInput" class="input-text" style="flex:1;" value="김성모 환자님" oninput="triggerAutoUpdate()">
         <select id="startLocSelect" style="flex:1;" onchange="onStartLocChange()">
+          <optgroup label="[1층 부서]">
+            <option value="1F_EMG" selected>응급의료센터 (출발)</option>
+            <option value="1F_REG">정문 안내데스크</option>
+            <option value="1F_RAD">영상의학팀</option>
+            <option value="1F_BLD">채혈실</option>
+            <option value="1F_US">초음파실</option>
+            <option value="1F_REF">진료협력센터</option>
+            <option value="1F_PHA">약국</option>
+          </optgroup>
           <optgroup label="[2층 부서]">
-            <option value="2F_DENT" selected>치과 (출발)</option>
+            <option value="2F_DENT">치과</option>
             <option value="2F_MED">내과</option>
             <option value="2F_NS_N">신경과</option>
             <option value="2F_NS_S">신경외과</option>
@@ -191,15 +201,6 @@
             <option value="2F_URO">비뇨의학과</option>
             <option value="2F_PSY">정신건강의학과</option>
             <option value="2F_VAS">혈관센터</option>
-          </optgroup>
-          <optgroup label="[1층 부서]">
-            <option value="1F_REG">정문 안내데스크</option>
-            <option value="1F_RAD">영상의학팀</option>
-            <option value="1F_BLD">채혈실</option>
-            <option value="1F_EMG">응급의료센터</option>
-            <option value="1F_US">초음파실</option>
-            <option value="1F_REF">진료협력센터</option>
-            <option value="1F_PHA">약국</option>
           </optgroup>
         </select>
       </div>
@@ -219,7 +220,7 @@
     <div class="form-group">
       <label class="form-label">층간 이동 통로 (1F ⇄ 2F)</label>
       <select id="stairPreference" onchange="triggerAutoUpdate()">
-        <option value="UPPER">상단 계단 (북측 신속 이동)</option>
+        <option value="UPPER" selected>상단 계단 (북측 신속 이동)</option>
         <option value="LOWER">하단 계단 (남측/정문 방향)</option>
         <option value="EV">중앙 엘리베이터 (배리어프리/휠체어)</option>
       </select>
@@ -246,7 +247,7 @@
       <div class="target-desc" id="viewTargetDesc">1. 주사실로 이동하세요</div>
       <div class="loc-indicator">
         <span>📍 현재 위치:</span>
-        <span class="loc-tag" id="viewCurrentLocName">2층 치과</span>
+        <span class="loc-tag" id="viewCurrentLocName">1층 응급의료센터</span>
       </div>
       <div class="step-bar" id="viewStepBar"></div>
     </div>
@@ -285,7 +286,7 @@
     const dateStr = `${now.getFullYear()}.${pad(now.getMonth() + 1)}.${pad(now.getDate())} ${pad(now.getHours())}:${pad(now.getMinutes())}:${pad(now.getSeconds())}`;
     const el = document.getElementById('dynamicBuildTimestamp');
     if (el) {
-      el.innerHTML = `<span>⚡ 실시간 빌드: V12 (${dateStr} KST 계단경유완전복원/출발층자동동기화)</span>`;
+      el.innerHTML = `<span>⚡ 실시간 빌드: V13 (${dateStr} KST 실도면계단위치/상태머신독립초기화)</span>`;
     }
   }
 
@@ -305,16 +306,19 @@
     '2F_NS_N': 10,
     '2F_NS_S': 15,
     '1F_US': 20,
-    '1F_PHA': 10
+    '1F_PHA': 10,
+    '1F_EMG': 5
   };
 
-  // 1F / 2F 고정 정밀 좌표계
-  const STAIR_UP_X = 430, STAIR_UP_Y = 300;
+  // 1F / 2F 고정 정밀 좌표계 (실제 도면 1:1 매핑)
+  // 상단계단: 영상의학팀 우측 상단 바로 옆 (x: 430, y: 235)
+  // 하단계단: 영상의학팀 우측 하단 채혈실 맞은편 (x: 430, y: 570)
+  const STAIR_UP_X = 430, STAIR_UP_Y = 235;
   const STAIR_DN_X = 430, STAIR_DN_Y = 570;
   const MAIN_HALLWAY_X = 480;
 
   const DEPARTMENTS = {
-    // 1층 부서
+    // 1층 부서 (실도면 반영)
     '1F_REG':  { name: '정문/안내',   floor: '1F', x: 500, y: 920, w: 120, h: 40,  color: '#F1F5F9' },
     '1F_RAD':  { name: '영상의학팀',   floor: '1F', x: 220, y: 440, w: 330, h: 560, color: '#84CC16', isZone: true, sub: '(CT, MRI, 일반촬영)' },
     '1F_BLD':  { name: '채혈실',       floor: '1F', x: 565, y: 495, w: 75,  h: 80,  color: '#CBD5E1' },
@@ -335,7 +339,7 @@
     '2F_INJ':  { name: '주사실',       floor: '2F', x: 280, y: 530, w: 140, h: 75,  color: '#CBD5E1' },
     '2F_PED':  { name: '소아청소년과', floor: '2F', x: 280, y: 440, w: 140, h: 70,  color: '#E2E8F0' },
     '2F_OBGY': { name: '산부인과',     floor: '2F', x: 145, y: 390, w: 170, h: 180, color: '#E2E8F0' },
-    '2F_DIA':  { name: '당뇨병센터',   floor: '2F', x: 310, y: 200, w: 150, h: 100, color: '#E2E8F0' },
+    '2F_DIA':  { name: '당뇨병센터',   floor: '2F', x: 310, y: 170, w: 150, h: 90,  color: '#E2E8F0' },
     '2F_URO':  { name: '비뇨의학과',   floor: '2F', x: 760, y: 355, w: 310, h: 95,  color: '#E2E8F0' },
     '2F_OS':   { name: '정형외과',     floor: '2F', x: 760, y: 460, w: 310, h: 95,  color: '#E2E8F0' },
     '2F_PARK': { name: '하늘공원',     floor: '2F', x: 760, y: 590, w: 310, h: 155, color: '#E2E8F0' },
@@ -346,21 +350,8 @@
   };
 
   const DEP_OPTIONS_HTML = `
-    <optgroup label="[2층 부서]">
-      <option value="2F_INJ">주사실 (대기 약 25분)</option>
-      <option value="2F_MED">내과</option>
-      <option value="2F_NS_N">신경과</option>
-      <option value="2F_NS_S">신경외과</option>
-      <option value="2F_DENT">치과</option>
-      <option value="2F_PED">소아청소년과</option>
-      <option value="2F_DIA">당뇨병센터</option>
-      <option value="2F_OBGY">산부인과</option>
-      <option value="2F_OS">정형외과</option>
-      <option value="2F_URO">비뇨의학과</option>
-      <option value="2F_PSY">정신건강의학과</option>
-      <option value="2F_VAS">혈관센터</option>
-    </optgroup>
     <optgroup label="[1층 부서]">
+      <option value="1F_EMG">응급의료센터</option>
       <option value="1F_BLD">채혈실 (대기 약 5분)</option>
       <option value="1F_RAD">영상의학팀 (CT/MRI/촬영)</option>
       <option value="1F_US">초음파실</option>
@@ -368,18 +359,33 @@
       <option value="1F_PHA">약국</option>
       <option value="1F_REG">정문 안내데스크</option>
     </optgroup>
+    <optgroup label="[2층 부서]">
+      <option value="2F_INJ">주사실 (대기 약 25분)</option>
+      <option value="2F_DIA">당뇨병센터</option>
+      <option value="2F_MED">내과</option>
+      <option value="2F_NS_N">신경과</option>
+      <option value="2F_NS_S">신경외과</option>
+      <option value="2F_DENT">치과</option>
+      <option value="2F_PED">소아청소년과</option>
+      <option value="2F_OBGY">산부인과</option>
+      <option value="2F_OS">정형외과</option>
+      <option value="2F_URO">비뇨의학과</option>
+      <option value="2F_PSY">정신건강의학과</option>
+      <option value="2F_VAS">혈관센터</option>
+    </optgroup>
   `;
 
+  // 기본 사용자 시나리오: 응급의료센터 -> 주사실 -> 채혈실 -> 영상의학팀 -> 당뇨병센터
   let currentPatientData = {
     name: '김성모 환자님',
-    startLoc: '2F_DENT',
-    currentLoc: '2F_DENT',
-    stops: ['2F_INJ', '1F_BLD', '1F_RAD'],
+    startLoc: '1F_EMG',
+    currentLoc: '1F_EMG',
+    stops: ['2F_INJ', '1F_BLD', '1F_RAD', '2F_DIA'],
     stairPref: 'UPPER',
     activeStepIndex: 0
   };
 
-  let activeFloorView = '2F';
+  let activeFloorView = '1F';
 
   function parseUrlParams() {
     const params = new URLSearchParams(window.location.search);
@@ -457,7 +463,7 @@
   }
 
   function addStopStep() {
-    createStopRow('1F_RAD', document.querySelectorAll('.stop-item').length);
+    createStopRow('2F_DIA', document.querySelectorAll('.stop-item').length);
     triggerAutoUpdate();
   }
 
@@ -672,7 +678,7 @@
       }
     });
 
-    // 계단 표기 (상단계단 y:300, 하단계단 y:570 1F/2F 완벽 일치)
+    // 계단 표기 (실제 도면 상단계단 y:235, 하단계단 y:570 1F/2F 완벽 일치)
     drawStairIcon(STAIR_UP_X * (w / 1000), STAIR_UP_Y * (h / 1000), '상단계단');
     drawStairIcon(STAIR_DN_X * (w / 1000), STAIR_DN_Y * (h / 1000), '하단계단');
 
@@ -738,7 +744,7 @@
     ctx.fillText(labelText || '● 현재위치', x, y - 30);
   }
 
-  // 층간 계단 경유 100% 보장 라우팅 엔진 (출발층 계단 안내 및 도착층 계단출구 안내 완벽 분리)
+  // 층간 계단 경유 100% 보장 상태머신 라우팅 엔진
   function drawNavigationPath(w, h) {
     const curDep = DEPARTMENTS[currentPatientData.currentLoc];
     const targetKey = currentPatientData.stops[currentPatientData.activeStepIndex];
@@ -760,13 +766,13 @@
         ctx.stroke();
       }
     } 
-    // 2. 다른 층 이동 (1F ⇄ 2F) : 출발 층과 도착 층 각각의 계단 안내
+    // 2. 다른 층 이동 (1F ⇄ 2F) : 출발 층과 도착 층 각각의 계단 안내 완전 분리
     else {
       const isFrom2F = (curDep.floor === '2F');
       const stairPref = currentPatientData.stairPref;
 
       if (activeFloorView === curDep.floor) {
-        // [출발 층 도면]: 출발 진료과 -> 중앙 복도 -> 계단 진입구
+        // [출발 층 도면]: 출발 진료과 -> 중앙 복도 -> 선택된 계단 진입구
         const curStairKey = isFrom2F
           ? (stairPref === 'LOWER' ? '2F_STAIR_DN' : '2F_STAIR_UP')
           : (stairPref === 'LOWER' ? '1F_STAIR_DN' : '1F_STAIR_UP');
@@ -794,6 +800,7 @@
     ctx.setLineDash([]);
   }
 
+  // 상태 머신 기반 동기화 렌더링 함수
   function renderAll() {
     document.getElementById('viewPatientName').innerText = currentPatientData.name;
     const curDep = DEPARTMENTS[currentPatientData.currentLoc];
@@ -814,7 +821,7 @@
       stepBar.appendChild(chip);
     });
 
-    if (targetDep) {
+    if (targetDep && curDep) {
       document.getElementById('viewTargetDesc').innerText = `${currentPatientData.activeStepIndex + 1}. ${targetDep.name} 이동`;
 
       let msg = '';
@@ -830,7 +837,7 @@
       document.getElementById('voiceMessage').innerText = '수납처 방문 또는 안전하게 귀가하세요. 수고하셨습니다.';
     }
 
-    // 환자의 현재 위치한 층을 기본 도면으로 표시 (환자가 현재 있는 층에서 계단으로 가는 길을 먼저 확인)
+    // 환자의 현재 위치한 층을 기본 도면으로 표시
     if (curDep) {
       activeFloorView = curDep.floor;
       document.getElementById('tab1F').classList.toggle('active', activeFloorView === '1F');
@@ -840,13 +847,21 @@
     drawHospitalMap();
   }
 
+  // 장소 도착 및 다음 스텝 이동 시 독립 상태 리셋
   function simulateCheckInNext() {
     if (currentPatientData.activeStepIndex < currentPatientData.stops.length) {
-      currentPatientData.currentLoc = currentPatientData.stops[currentPatientData.activeStepIndex];
-      currentPatientData.activeStepIndex++;
+      // 1. 현재 위치를 방금 도착한 부서로 엄격하게 갱신
+      const reachedDeptKey = currentPatientData.stops[currentPatientData.activeStepIndex];
+      currentPatientData.currentLoc = reachedDeptKey;
       
+      // 2. 인덱스 증가
+      currentPatientData.activeStepIndex++;
+
+      // 3. 상태 머신에 따른 층수 자동 동기화 리셋
       const newLocDep = DEPARTMENTS[currentPatientData.currentLoc];
-      if (newLocDep) activeFloorView = newLocDep.floor;
+      if (newLocDep) {
+        activeFloorView = newLocDep.floor;
+      }
 
       renderAll();
       updateConsoleView();
@@ -857,6 +872,7 @@
     }
   }
 
+  // 뒤로 가기 복원 시 독립 상태 리셋
   function handlePatientStepBack() {
     if (currentPatientData.activeStepIndex > 0) {
       currentPatientData.activeStepIndex--;
@@ -866,7 +882,9 @@
         currentPatientData.currentLoc = currentPatientData.stops[currentPatientData.activeStepIndex - 1];
       }
       const newLocDep = DEPARTMENTS[currentPatientData.currentLoc];
-      if (newLocDep) activeFloorView = newLocDep.floor;
+      if (newLocDep) {
+        activeFloorView = newLocDep.floor;
+      }
 
       renderAll();
       updateConsoleView();
