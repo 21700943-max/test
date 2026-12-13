@@ -3,7 +3,7 @@
 <head>
   <meta charset="UTF-8">
   <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no">
-  <title>부천성모 스마트 스텝 (Smart-Step) V38</title>
+  <title>부천성모 스마트 스텝 (Smart-Step) V39</title>
   <script src="https://cdnjs.cloudflare.com/ajax/libs/qrcodejs/1.0.0/qrcode.min.js"></script>
   <style>
     :root {
@@ -117,6 +117,29 @@
 
     @keyframes slideDown { from { opacity: 0; transform: translateY(-8px); } to { opacity: 1; transform: translateY(0); } }
 
+    /* [환자 전용 모드 - QR 스캔 시 활성화] */
+    body.patient-only-mode {
+      padding: 0;
+      background: #FFFFFF;
+    }
+    body.patient-only-mode .admin-panel {
+      display: none !important;
+    }
+    body.patient-only-mode .system-container {
+      max-width: 100%;
+      margin: 0;
+      justify-content: center;
+    }
+    body.patient-only-mode .phone-wrapper {
+      width: 100vw;
+      max-width: 480px;
+      height: 100vh;
+      border: none;
+      border-radius: 0;
+      box-shadow: none;
+      padding: 12px;
+    }
+
     @media (max-width: 960px) {
       .system-container { flex-direction: column; align-items: center; }
       .admin-panel, .phone-wrapper { width: 100%; max-width: 440px; }
@@ -129,14 +152,14 @@
 <div class="system-container">
 
   <!-- [좌측] 간호사용 통합 관제센터 -->
-  <div class="admin-panel">
+  <div class="admin-panel" id="adminPanelEl">
     <div class="panel-header">
       <div class="header-left">
         <div class="panel-title">
           <span>🏥 부천성모 스마트 관제센터</span>
         </div>
         <div class="build-timestamp" id="dynamicBuildTimestamp">
-          <span>⚡ 실시간 빌드: V38 (QR시작점고정/수정시시작점리셋/도면불변)</span>
+          <span>⚡ 실시간 빌드: V39 (QR스캔시환자전용모드/도면완전보존)</span>
         </div>
       </div>
       <span class="badge">외래 지능형 오케스트레이션</span>
@@ -225,14 +248,14 @@
 
     <div class="qr-result-box" id="qrResultBox">
       <p style="font-size: 13px; font-weight: 800; color: var(--primary); margin-bottom: 2px;">환자 휴대폰 카메라로 즉시 스캔하세요</p>
-      <p style="font-size: 11px; color: #16A34A; font-weight: 700; margin-bottom: 6px;">✓ 항상 최초 시작점(1단계)으로 안전하게 연결됩니다</p>
+      <p style="font-size: 11px; color: #16A34A; font-weight: 700; margin-bottom: 6px;">✓ 스캔 시 휴대폰에 환자용 지도 안내 화면만 단독 표시됩니다</p>
       <div id="qrcode"></div>
       <p id="qrUrlText" class="qr-url-desc"></p>
     </div>
   </div>
 
   <!-- [우측] 환자용 스마트폰 모바일 화면 -->
-  <div class="phone-wrapper">
+  <div class="phone-wrapper" id="phoneWrapperEl">
     <div class="phone-header">
       <div class="phone-logo">
         <span style="font-size: 18px;">🏥</span> 부천성모 스마트 스텝
@@ -285,7 +308,7 @@
     const dateStr = `${now.getFullYear()}.${pad(now.getMonth() + 1)}.${pad(now.getDate())} ${pad(now.getHours())}:${pad(now.getMinutes())}:${pad(now.getSeconds())}`;
     const el = document.getElementById('dynamicBuildTimestamp');
     if (el) {
-      el.innerHTML = `<span>⚡ 실시간 빌드: V38 (${dateStr} KST QR시작점고정/수정시시작점리셋)</span>`;
+      el.innerHTML = `<span>⚡ 실시간 빌드: V39 (${dateStr} KST QR환자전용모드/도면보존)</span>`;
     }
   }
 
@@ -435,9 +458,17 @@
   };
 
   let activeFloorView = '1F';
+  let isPatientOnlyMode = false;
 
   function parseUrlParams() {
     const params = new URLSearchParams(window.location.search);
+    
+    // [핵심] QR 스캔 접속 판별: mode=p 또는 모바일 환경 감지 시 환자 전용 뷰 활성화
+    if (params.get('mode') === 'p') {
+      isPatientOnlyMode = true;
+      document.body.classList.add('patient-only-mode');
+    }
+
     if (params.has('p')) currentPatientData.name = decodeURIComponent(params.get('p'));
     if (params.has('start')) {
       currentPatientData.startLoc = params.get('start');
@@ -460,9 +491,12 @@
     updateBuildTimestamp();
     parseUrlParams();
 
-    document.getElementById('patientNameInput').value = currentPatientData.name;
-    document.getElementById('startLocSelect').value = currentPatientData.startLoc;
-    document.getElementById('stairPreference').value = currentPatientData.stairPref;
+    const nameInp = document.getElementById('patientNameInput');
+    if (nameInp) nameInp.value = currentPatientData.name;
+    const startSel = document.getElementById('startLocSelect');
+    if (startSel) startSel.value = currentPatientData.startLoc;
+    const stairPrefSel = document.getElementById('stairPreference');
+    if (stairPrefSel) stairPrefSel.value = currentPatientData.stairPref;
 
     const initDept = DEPARTMENTS[currentPatientData.startLoc];
     if (initDept) activeFloorView = initDept.floor;
@@ -488,6 +522,7 @@
 
   function initStopsUI() {
     const container = document.getElementById('stopsContainer');
+    if (!container) return;
     container.innerHTML = '';
     currentPatientData.stops.forEach((stopId, idx) => {
       createStopRow(stopId, idx);
@@ -496,6 +531,7 @@
 
   function createStopRow(selectedVal, idx) {
     const container = document.getElementById('stopsContainer');
+    if (!container) return;
     const row = document.createElement('div');
     row.className = 'stop-item';
     const wait = WAIT_TIMES[selectedVal] || 10;
@@ -538,7 +574,6 @@
 
   // 동선 설정(방문 부서 추가/삭제/변경 등)이 발생했을 때 호출: 항상 시작점으로 복귀
   function onRouteConfigChanged() {
-    // 사용자의 명시적 규칙: 동선 수정이나 부서 추가 시 반드시 시작점으로 리셋
     currentPatientData.activeStepIndex = 0;
     currentPatientData.currentLoc = currentPatientData.startLoc;
     currentPatientData.subPhase = 'TO_STAIR';
@@ -550,19 +585,26 @@
   }
 
   function triggerAutoUpdate() {
-    currentPatientData.name = document.getElementById('patientNameInput').value || '환자님';
-    currentPatientData.startLoc = document.getElementById('startLocSelect').value;
-    currentPatientData.stairPref = document.getElementById('stairPreference').value;
+    const pInp = document.getElementById('patientNameInput');
+    if (pInp) currentPatientData.name = pInp.value || '환자님';
+    const sInp = document.getElementById('startLocSelect');
+    if (sInp) currentPatientData.startLoc = sInp.value;
+    const stInp = document.getElementById('stairPreference');
+    if (stInp) currentPatientData.stairPref = stInp.value;
 
     const selects = document.querySelectorAll('.stop-select');
-    currentPatientData.stops = Array.from(selects).map(s => s.value);
+    if (selects.length > 0) {
+      currentPatientData.stops = Array.from(selects).map(s => s.value);
+    }
 
     document.querySelectorAll('.stop-item').forEach(item => {
       const val = item.querySelector('.stop-select').value;
       const wait = WAIT_TIMES[val] || 10;
       const badge = item.querySelector('.wait-badge');
-      badge.innerText = `⏳ 대기 ${wait}분`;
-      badge.className = `wait-badge ${wait >= 20 ? 'long' : ''}`;
+      if (badge) {
+        badge.innerText = `⏳ 대기 ${wait}분`;
+        badge.className = `wait-badge ${wait >= 20 ? 'long' : ''}`;
+      }
     });
 
     checkWaitTimeRecommendation();
@@ -573,6 +615,7 @@
 
   function checkWaitTimeRecommendation() {
     const banner = document.getElementById('recommendBanner');
+    if (!banner) return;
     if (currentPatientData.stops.length >= 2) {
       const stop1 = currentPatientData.stops[0];
       const stop2 = currentPatientData.stops[1];
@@ -582,10 +625,13 @@
       if (wait1 - wait2 >= 10) {
         const name1 = DEPARTMENTS[stop1] ? DEPARTMENTS[stop1].name : stop1;
         const name2 = DEPARTMENTS[stop2] ? DEPARTMENTS[stop2].name : stop2;
-        document.getElementById('bannerMessage').innerHTML = `
-          <b>${name1}</b> 예상 대기시간(${wait1}분)이 <b>${name2}</b>(${wait2}분)보다 <b>${wait1 - wait2}분 더 깁니다.</b><br>
-          대기 없는 <b>[${name2}]을(를) 먼저 방문</b>하시도록 환자 동선을 변경하시겠습니까?
-        `;
+        const msgEl = document.getElementById('bannerMessage');
+        if (msgEl) {
+          msgEl.innerHTML = `
+            <b>${name1}</b> 예상 대기시간(${wait1}분)이 <b>${name2}</b>(${wait2}분)보다 <b>${wait1 - wait2}분 더 깁니다.</b><br>
+            대기 없는 <b>[${name2}]을(를) 먼저 방문</b>하시도록 환자 동선을 변경하시겠습니까?
+          `;
+        }
         banner.classList.add('active');
         return;
       }
@@ -606,8 +652,11 @@
   }
 
   function updateConsoleView() {
-    const selectedDept = document.getElementById('consoleDeptSelector').value;
+    const deptSel = document.getElementById('consoleDeptSelector');
+    if (!deptSel) return;
+    const selectedDept = deptSel.value;
     const container = document.getElementById('patientQueueContainer');
+    if (!container) return;
     const targetKey = currentPatientData.stops[currentPatientData.activeStepIndex];
 
     const deptName = DEPARTMENTS[selectedDept] ? DEPARTMENTS[selectedDept].name : selectedDept;
@@ -667,14 +716,15 @@
     }
   }
 
-  // [핵심] QR 코드는 언제나 최초 시작점(step=0) 고정으로 생성하여 폰 스캔 에러를 원천 차단
+  // [핵심] QR 코드는 언제나 최초 시작점(step=0) + 환자단독모드(mode=p)로 생성하여 폰 화면에 오직 지도만 표시
   function generateSmartQR() {
     const qrcodeDiv = document.getElementById('qrcode');
+    if (!qrcodeDiv) return;
     qrcodeDiv.innerHTML = '';
 
     const baseUri = window.location.origin + window.location.pathname;
-    // 항상 step=0 으로 고정 생성
-    const targetUrl = `${baseUri}?p=${encodeURIComponent(currentPatientData.name)}&start=${currentPatientData.startLoc}&stops=${currentPatientData.stops.join(',')}&step=0&stair=${currentPatientData.stairPref}`;
+    // mode=p 파라미터를 추가하여 폰 스캔 시 환자 전용 뷰어만 노출
+    const targetUrl = `${baseUri}?mode=p&p=${encodeURIComponent(currentPatientData.name)}&start=${currentPatientData.startLoc}&stops=${currentPatientData.stops.join(',')}&step=0&stair=${currentPatientData.stairPref}`;
 
     new QRCode(qrcodeDiv, {
       text: targetUrl,
@@ -685,7 +735,8 @@
       correctLevel: QRCode.CorrectLevel.M
     });
 
-    document.getElementById('qrUrlText').innerText = targetUrl;
+    const qrText = document.getElementById('qrUrlText');
+    if (qrText) qrText.innerText = targetUrl;
   }
 
   function switchFloorDisplay(floor) {
@@ -704,6 +755,7 @@
   }
 
   function resizeCanvas() {
+    if (!canvas || !canvas.parentElement) return;
     const rect = canvas.parentElement.getBoundingClientRect();
     canvas.width = rect.width * 2;
     canvas.height = rect.height * 2;
@@ -999,22 +1051,25 @@
   }
 
   function renderAll() {
-    document.getElementById('viewPatientName').innerText = currentPatientData.name;
+    const pNameEl = document.getElementById('viewPatientName');
+    if (pNameEl) pNameEl.innerText = currentPatientData.name;
     const curDep = DEPARTMENTS[currentPatientData.currentLoc];
     const targetKey = currentPatientData.stops[currentPatientData.activeStepIndex];
     const targetDep = DEPARTMENTS[targetKey];
 
     const stepBar = document.getElementById('viewStepBar');
-    stepBar.innerHTML = '';
-    currentPatientData.stops.forEach((sKey, idx) => {
-      const dep = DEPARTMENTS[sKey];
-      const chip = document.createElement('div');
-      chip.className = 'step-chip';
-      if (idx < currentPatientData.activeStepIndex) chip.classList.add('done');
-      if (idx === currentPatientData.activeStepIndex) chip.classList.add('active');
-      chip.innerText = `${idx + 1}. ${dep ? dep.name : sKey}`;
-      stepBar.appendChild(chip);
-    });
+    if (stepBar) {
+      stepBar.innerHTML = '';
+      currentPatientData.stops.forEach((sKey, idx) => {
+        const dep = DEPARTMENTS[sKey];
+        const chip = document.createElement('div');
+        chip.className = 'step-chip';
+        if (idx < currentPatientData.activeStepIndex) chip.classList.add('done');
+        if (idx === currentPatientData.activeStepIndex) chip.classList.add('active');
+        chip.innerText = `${idx + 1}. ${dep ? dep.name : sKey}`;
+        stepBar.appendChild(chip);
+      });
+    }
 
     if (targetDep && curDep) {
       const optStair = resolveOptimalStair(curDep, targetDep) === 'UPPER' ? '상단 계단' : '하단 계단';
@@ -1039,8 +1094,10 @@
       document.getElementById('voiceMessage').innerText = '수납처 방문 후 안전하게 귀가하세요. 수고하셨습니다.';
     }
 
-    document.getElementById('tab1F').classList.toggle('active', activeFloorView === '1F');
-    document.getElementById('tab2F').classList.toggle('active', activeFloorView === '2F');
+    const t1 = document.getElementById('tab1F');
+    const t2 = document.getElementById('tab2F');
+    if (t1) t1.classList.toggle('active', activeFloorView === '1F');
+    if (t2) t2.classList.toggle('active', activeFloorView === '2F');
     drawHospitalMap();
   }
 
