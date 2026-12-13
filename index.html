@@ -3,7 +3,7 @@
 <head>
   <meta charset="UTF-8">
   <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no">
-  <title>부천성모 스마트 스텝 (Smart-Step) - 공식 동선 안내 시스템</title>
+  <title>부천성모 스마트 스텝 (Smart-Step) V4 - 지능형 외래 오케스트레이션</title>
   <script src="https://cdnjs.cloudflare.com/ajax/libs/qrcodejs/1.0.0/qrcode.min.js"></script>
   <style>
     :root {
@@ -11,84 +11,113 @@
       --primary-dark: #002566;
       --accent: #E11D48;  /* 현재 위치 강조 레드 */
       --nav-orange: #F97316; /* 이동 경로 오렌지 */
-      --bg-gray: #F8FAFC;
+      --success: #16A34A; /* 진료 완료 그린 */
+      --warning: #D97706; /* 대기 지연 경고 */
+      --bg-slate: #0F172A;
+      --card-bg: #FFFFFF;
       --text-dark: #0F172A;
       --text-muted: #64748B;
-      --border-color: #CBD5E1;
+      --border: #E2E8F0;
     }
     * { box-sizing: border-box; margin: 0; padding: 0; font-family: -apple-system, BlinkMacSystemFont, 'Pretendard', 'Malgun Gothic', sans-serif; }
-    body { background-color: #0F172A; color: var(--text-dark); min-height: 100vh; padding: 16px; display: flex; justify-content: center; align-items: flex-start; }
+    body { background-color: var(--bg-slate); color: var(--text-dark); min-height: 100vh; padding: 16px; display: flex; justify-content: center; align-items: flex-start; }
 
-    .system-container { display: flex; flex-direction: row; gap: 24px; max-width: 1400px; width: 100%; margin: auto; }
+    .system-container { display: flex; flex-direction: row; gap: 24px; max-width: 1480px; width: 100%; margin: auto; }
 
-    /* 좌측 간호사 관리자 웹 패널 */
-    .admin-panel { flex: 1.2; background: #FFFFFF; border-radius: 20px; padding: 24px; box-shadow: 0 10px 30px rgba(0,0,0,0.25); }
-    .panel-header { display: flex; align-items: center; justify-content: space-between; border-bottom: 2px solid #F1F5F9; padding-bottom: 16px; margin-bottom: 20px; }
+    /* 좌측 간호사용 통합 관제 패널 */
+    .admin-panel { flex: 1.35; background: #FFFFFF; border-radius: 24px; padding: 24px; box-shadow: 0 20px 40px rgba(0,0,0,0.3); display: flex; flex-direction: column; gap: 16px; }
+    .panel-header { display: flex; align-items: center; justify-content: space-between; border-bottom: 2px solid #F1F5F9; padding-bottom: 14px; }
     .panel-title { font-size: 20px; font-weight: 800; color: var(--primary); display: flex; align-items: center; gap: 8px; }
     .badge { background: #EFF6FF; color: var(--primary); font-size: 12px; font-weight: 700; padding: 4px 10px; border-radius: 20px; border: 1px solid #BFDBFE; }
 
-    .form-group { margin-bottom: 16px; }
-    .form-label { display: block; font-size: 14px; font-weight: 700; margin-bottom: 6px; color: var(--text-dark); }
-    .input-text, select { width: 100%; padding: 10px 14px; border: 1.5px solid var(--border-color); border-radius: 10px; font-size: 14px; outline: none; background: #FFF; }
+    /* 스마트 추천 알림창 (10분 룰 배너) */
+    .smart-recommend-banner { display: none; background: #FEF3C7; border: 1.5px solid #F59E0B; border-radius: 14px; padding: 14px; animation: slideDown 0.3s ease; }
+    .smart-recommend-banner.active { display: block; }
+    .banner-title { font-size: 13px; font-weight: 800; color: #B45309; display: flex; align-items: center; gap: 6px; margin-bottom: 4px; }
+    .banner-desc { font-size: 13px; color: #78350F; line-height: 1.4; }
+    .btn-swap-now { margin-top: 8px; background: #D97706; color: #fff; border: none; padding: 8px 14px; border-radius: 8px; font-size: 12px; font-weight: 800; cursor: pointer; transition: 0.2s; }
+    .btn-swap-now:hover { background: #B45309; }
+
+    /* 부서별 실시간 수신 및 간호사 딸깍 콘솔 */
+    .nurse-live-console { background: #F8FAFC; border: 1.5px solid var(--border); border-radius: 16px; padding: 16px; }
+    .console-header { display: flex; justify-content: space-between; align-items: center; margin-bottom: 12px; }
+    .console-title { font-size: 14px; font-weight: 800; color: var(--text-dark); display: flex; align-items: center; gap: 6px; }
+    .dept-selector { padding: 4px 8px; border-radius: 8px; border: 1px solid var(--border); font-size: 12px; font-weight: 700; color: var(--primary); }
+
+    .patient-queue-card { background: #FFFFFF; border: 1.5px solid #CBD5E1; border-radius: 12px; padding: 12px; display: flex; justify-content: space-between; align-items: center; box-shadow: 0 2px 6px rgba(0,0,0,0.04); }
+    .queue-info h4 { font-size: 14px; font-weight: 800; color: var(--primary); }
+    .queue-info p { font-size: 12px; color: var(--text-muted); margin-top: 2px; }
+    .queue-actions { display: flex; gap: 6px; }
+    .btn-action { padding: 8px 12px; border-radius: 8px; font-size: 12px; font-weight: 800; cursor: pointer; border: none; transition: 0.2s; }
+    .btn-complete { background: var(--success); color: #fff; }
+    .btn-complete:hover { background: #15803D; }
+    .btn-bypass { background: #F1F5F9; color: var(--text-dark); border: 1px solid #CBD5E1; }
+    .btn-bypass:hover { background: #E2E8F0; }
+
+    /* 폼 영역 */
+    .form-group { display: flex; flex-direction: column; gap: 6px; }
+    .form-label { font-size: 13px; font-weight: 800; color: var(--text-dark); display: flex; justify-content: space-between; align-items: center; }
+    .input-text, select { width: 100%; padding: 10px 12px; border: 1.5px solid var(--border); border-radius: 10px; font-size: 13px; outline: none; background: #FFF; }
     .input-text:focus, select:focus { border-color: var(--primary); box-shadow: 0 0 0 3px rgba(0,56,147,0.12); }
 
-    /* 동선 단계 지정 리스트 */
-    .stops-container { display: flex; flex-direction: column; gap: 10px; margin-bottom: 12px; }
-    .stop-item { display: flex; align-items: center; gap: 10px; background: #F8FAFC; padding: 10px 12px; border-radius: 12px; border: 1.5px solid #E2E8F0; }
-    .stop-num { background: var(--primary); color: #fff; width: 24px; height: 24px; border-radius: 50%; display: flex; align-items: center; justify-content: center; font-size: 12px; font-weight: 800; flex-shrink: 0; }
-    .stop-select { flex: 1; }
-    .btn-remove { background: #FEE2E2; color: #EF4444; border: 1px solid #FECACA; border-radius: 8px; width: 34px; height: 34px; cursor: pointer; font-size: 16px; font-weight: bold; }
-    .btn-remove:hover { background: #FCA5A5; color: #fff; }
-    .btn-add-stop { width: 100%; padding: 12px; border: 2px dashed #94A3B8; background: #F1F5F9; border-radius: 10px; color: var(--text-dark); font-size: 14px; font-weight: 700; cursor: pointer; transition: 0.2s; }
+    .stops-container { display: flex; flex-direction: column; gap: 8px; }
+    .stop-item { display: flex; align-items: center; gap: 8px; background: #F8FAFC; padding: 8px 10px; border-radius: 10px; border: 1.5px solid #E2E8F0; }
+    .stop-num { background: var(--primary); color: #fff; width: 22px; height: 22px; border-radius: 50%; display: flex; align-items: center; justify-content: center; font-size: 11px; font-weight: 800; flex-shrink: 0; }
+    .stop-select { flex: 1; padding: 6px 10px; }
+    .wait-badge { font-size: 11px; font-weight: 800; padding: 4px 8px; border-radius: 6px; background: #E2E8F0; color: #475569; flex-shrink: 0; }
+    .wait-badge.long { background: #FEE2E2; color: #DC2626; }
+    .btn-remove { background: #FEE2E2; color: #EF4444; border: 1px solid #FECACA; border-radius: 6px; width: 30px; height: 30px; cursor: pointer; font-size: 14px; font-weight: bold; }
+    
+    .btn-add-stop { width: 100%; padding: 10px; border: 1.5px dashed #94A3B8; background: #F8FAFC; border-radius: 10px; color: var(--text-dark); font-size: 13px; font-weight: 700; cursor: pointer; }
     .btn-add-stop:hover { border-color: var(--primary); background: #EFF6FF; color: var(--primary); }
 
-    .btn-primary { width: 100%; background: var(--primary); color: #fff; font-size: 16px; font-weight: 800; padding: 14px; border: none; border-radius: 12px; cursor: pointer; transition: 0.2s; box-shadow: 0 4px 12px rgba(0,56,147,0.25); }
-    .btn-primary:hover { background: var(--primary-dark); }
-
-    /* QR 출력 박스 */
-    .qr-result-box { display: block; margin-top: 18px; padding: 16px; background: #F8FAFC; border-radius: 14px; border: 1.5px solid #E2E8F0; text-align: center; }
-    #qrcode { display: inline-block; padding: 10px; background: #fff; border-radius: 12px; box-shadow: 0 4px 12px rgba(0,0,0,0.06); margin-bottom: 8px; }
-    .qr-url-desc { font-size: 11px; color: var(--text-muted); word-break: break-all; }
+    .qr-result-box { background: #F8FAFC; border-radius: 14px; border: 1.5px solid #E2E8F0; padding: 12px; text-align: center; }
+    #qrcode { display: inline-block; padding: 8px; background: #fff; border-radius: 10px; box-shadow: 0 2px 8px rgba(0,0,0,0.06); }
+    .qr-url-desc { font-size: 11px; color: var(--text-muted); word-break: break-all; margin-top: 6px; }
 
     /* 우측 모바일 폰 뷰 (환자 화면) */
-    .phone-wrapper { width: 410px; flex-shrink: 0; background: #FFFFFF; border-radius: 36px; padding: 16px; box-shadow: 0 20px 50px rgba(0,0,0,0.45); border: 8px solid #334155; display: flex; flex-direction: column; height: 880px; overflow: hidden; position: relative; }
-    .phone-header { display: flex; justify-content: space-between; align-items: center; padding: 8px 4px 12px; border-bottom: 1.5px solid #F1F5F9; }
+    .phone-wrapper { width: 420px; flex-shrink: 0; background: #FFFFFF; border-radius: 36px; padding: 16px; box-shadow: 0 25px 60px rgba(0,0,0,0.5); border: 8px solid #334155; display: flex; flex-direction: column; height: 900px; overflow: hidden; position: relative; }
+    .phone-header { display: flex; justify-content: space-between; align-items: center; padding: 6px 4px 10px; border-bottom: 1.5px solid #F1F5F9; }
     .phone-logo { font-size: 14px; font-weight: 800; color: var(--primary); display: flex; align-items: center; gap: 6px; }
-    .btn-tts { background: #EFF6FF; border: 1px solid #BFDBFE; color: var(--primary); padding: 5px 10px; border-radius: 20px; font-size: 12px; font-weight: 700; cursor: pointer; }
+    .btn-tts { background: #EFF6FF; border: 1px solid #BFDBFE; color: var(--primary); padding: 4px 10px; border-radius: 16px; font-size: 12px; font-weight: 700; cursor: pointer; }
 
-    .patient-status-card { background: #FFFFFF; border: 1.5px solid #E2E8F0; border-radius: 16px; padding: 14px; margin-top: 10px; box-shadow: 0 4px 10px rgba(0,0,0,0.03); }
-    .patient-name { font-size: 14px; font-weight: 700; color: var(--text-muted); margin-bottom: 2px; }
-    .target-desc { font-size: 17px; font-weight: 900; color: var(--primary); }
-    .loc-indicator { font-size: 13px; color: var(--text-dark); margin-top: 4px; display: flex; align-items: center; gap: 6px; }
-    .loc-tag { background: #FFE4E6; color: #BE123C; padding: 2px 8px; border-radius: 6px; font-weight: 800; }
+    .patient-status-card { background: #FFFFFF; border: 1.5px solid #E2E8F0; border-radius: 16px; padding: 12px; margin-top: 8px; box-shadow: 0 4px 10px rgba(0,0,0,0.02); }
+    .patient-name { font-size: 13px; font-weight: 700; color: var(--text-muted); }
+    .target-desc { font-size: 17px; font-weight: 900; color: var(--primary); margin: 2px 0; }
+    .loc-indicator { font-size: 12px; color: var(--text-dark); display: flex; align-items: center; gap: 6px; }
+    .loc-tag { background: #FFE4E6; color: #BE123C; padding: 2px 6px; border-radius: 6px; font-weight: 800; }
 
-    /* 동선 단계 칩 */
-    .step-bar { display: flex; gap: 6px; margin-top: 10px; overflow-x: auto; padding-bottom: 4px; }
-    .step-chip { flex-shrink: 0; padding: 5px 10px; border-radius: 16px; font-size: 12px; font-weight: 700; background: #F1F5F9; color: var(--text-muted); border: 1px solid #E2E8F0; }
+    .step-bar { display: flex; gap: 6px; margin-top: 8px; overflow-x: auto; padding-bottom: 4px; }
+    .step-chip { flex-shrink: 0; padding: 4px 8px; border-radius: 14px; font-size: 11px; font-weight: 700; background: #F1F5F9; color: var(--text-muted); border: 1px solid #E2E8F0; }
     .step-chip.active { background: var(--primary); color: #fff; border-color: var(--primary); }
     .step-chip.done { background: #E2E8F0; color: #94A3B8; text-decoration: line-through; }
 
-    /* 도면 캔버스 구역 */
-    .map-container { flex: 1; background: #F8FAFC; border-radius: 16px; margin-top: 10px; border: 1.5px solid #E2E8F0; position: relative; overflow: hidden; display: flex; flex-direction: column; }
-    .floor-tabs { display: flex; background: #E2E8F0; padding: 3px; border-radius: 10px; margin: 8px; align-self: flex-start; z-index: 5; }
-    .floor-tab { padding: 4px 12px; border-radius: 8px; border: none; font-size: 12px; font-weight: 800; cursor: pointer; background: transparent; color: var(--text-muted); }
-    .floor-tab.active { background: #FFFFFF; color: var(--primary); box-shadow: 0 2px 4px rgba(0,0,0,0.1); }
+    /* 도면 캔버스 */
+    .map-container { flex: 1; background: #FFFFFF; border-radius: 16px; margin-top: 8px; border: 1.5px solid #E2E8F0; position: relative; overflow: hidden; display: flex; flex-direction: column; }
+    .floor-tabs { display: flex; background: #F1F5F9; padding: 3px; border-radius: 10px; margin: 8px; align-self: flex-start; z-index: 5; border: 1px solid #E2E8F0; }
+    .floor-tab { padding: 4px 12px; border-radius: 7px; border: none; font-size: 11px; font-weight: 800; cursor: pointer; background: transparent; color: var(--text-muted); }
+    .floor-tab.active { background: #FFFFFF; color: var(--primary); box-shadow: 0 2px 4px rgba(0,0,0,0.08); }
 
     .map-viewport { flex: 1; position: relative; width: 100%; height: 100%; }
     canvas { width: 100%; height: 100%; display: block; }
 
-    /* 안내 메시지 및 하단 버튼 */
-    .guide-box { background: #FEF3C7; border: 1px solid #FCD34D; color: #92400E; padding: 10px 12px; border-radius: 12px; font-size: 13px; font-weight: 700; margin-top: 8px; display: flex; align-items: center; gap: 6px; }
+    .guide-box { background: #FEF3C7; border: 1px solid #FCD34D; color: #92400E; padding: 8px 10px; border-radius: 10px; font-size: 12px; font-weight: 700; margin-top: 8px; display: flex; align-items: center; gap: 6px; }
 
-    .bottom-bar { display: flex; gap: 8px; margin-top: 10px; padding-top: 6px; }
-    .btn-bottom { flex: 1; padding: 10px; border-radius: 10px; border: 1.5px solid #CBD5E1; background: #F8FAFC; font-size: 13px; font-weight: 800; cursor: pointer; text-align: center; }
-    .btn-bottom.next { background: #EFF6FF; border-color: #93C5FD; color: var(--primary); }
-    .btn-bottom.emergency { background: #FEE2E2; border-color: #FCA5A5; color: #B91C1C; }
+    /* 환자 하단 컨트롤러: 실수 복구용 뒤로 가기 추가 */
+    .patient-control-bar { display: flex; gap: 6px; margin-top: 8px; }
+    .btn-ctrl { flex: 1; padding: 10px 6px; border-radius: 10px; border: 1.5px solid #CBD5E1; font-size: 12px; font-weight: 800; cursor: pointer; text-align: center; }
+    .btn-prev { background: #F1F5F9; color: var(--text-muted); }
+    .btn-prev:hover { background: #E2E8F0; color: var(--text-dark); }
+    .btn-next { background: #EFF6FF; border-color: #93C5FD; color: var(--primary); flex: 1.4; }
+    .btn-next:hover { background: #DBEAFE; }
+    .btn-call { background: #FEE2E2; border-color: #FCA5A5; color: #B91C1C; flex: 0.8; }
 
-    @media (max-width: 900px) {
+    @keyframes slideDown { from { opacity: 0; transform: translateY(-8px); } to { opacity: 1; transform: translateY(0); } }
+
+    @media (max-width: 960px) {
       .system-container { flex-direction: column; align-items: center; }
       .admin-panel, .phone-wrapper { width: 100%; max-width: 440px; }
-      .phone-wrapper { height: 780px; }
+      .phone-wrapper { height: 820px; }
     }
   </style>
 </head>
@@ -96,51 +125,84 @@
 
 <div class="system-container">
 
-  <!-- [좌측] 간호사용 맞춤 동선 설정기 -->
+  <!-- [좌측] 간호사용 통합 오케스트레이션 콘솔 -->
   <div class="admin-panel">
     <div class="panel-header">
       <div class="panel-title">
-        <span>🏥 부천성모 길라잡이</span>
+        <span>🏥 부천성모 스마트 관제센터</span>
       </div>
-      <span class="badge">간호사 관리자 웹</span>
+      <span class="badge">외래 지능형 오케스트레이션</span>
+    </div>
+
+    <!-- 10분 룰 스마트 동선 추천 배너 -->
+    <div class="smart-recommend-banner" id="recommendBanner">
+      <div class="banner-title">
+        <span>⚡ 지능형 동선 최적화 추천 (대기 10분 이상 차이 감지)</span>
+      </div>
+      <div class="banner-desc" id="bannerMessage">
+        주사실 예상 대기가 25분으로 채혈실(5분)보다 20분 깁니다. <b>[채혈실]을 먼저 방문</b>하시면 전체 대기 시간을 20분 이상 단축할 수 있습니다.
+      </div>
+      <button type="button" class="btn-swap-now" onclick="applySmartSwap()">👉 추천 동선 즉시 적용 (채혈실 먼저 가기)</button>
+    </div>
+
+    <!-- 부서별 실시간 수신 및 간호사 진료 완료(딸깍) 콘솔 -->
+    <div class="nurse-live-console">
+      <div class="console-header">
+        <div class="console-title">
+          <span>🔔 현장 부서 실시간 환자 알림 콘솔</span>
+        </div>
+        <select id="consoleDeptSelector" class="dept-selector" onchange="updateConsoleView()">
+          <option value="2F_INJ">내 부서: [2층 주사실]</option>
+          <option value="1F_BLD">내 부서: [1층 채혈실]</option>
+          <option value="1F_RAD">내 부서: [1층 영상의학팀]</option>
+          <option value="2F_DENT">내 부서: [2층 치과]</option>
+        </select>
+      </div>
+
+      <div id="patientQueueContainer">
+        <!-- 실시간 환자 큐 카드 동적 렌더링 -->
+      </div>
     </div>
 
     <div class="form-group">
-      <label class="form-label">환자 성명</label>
-      <input type="text" id="patientNameInput" class="input-text" value="김성모 환자님" oninput="triggerAutoUpdate()">
+      <label class="form-label">
+        <span>환자 성명 및 출발 부서</span>
+      </label>
+      <div style="display: flex; gap: 8px;">
+        <input type="text" id="patientNameInput" class="input-text" style="flex:1;" value="김성모 환자님" oninput="triggerAutoUpdate()">
+        <select id="startLocSelect" style="flex:1;" onchange="triggerAutoUpdate()">
+          <optgroup label="[2층 부서]">
+            <option value="2F_DENT" selected>치과 (출발)</option>
+            <option value="2F_MED">내과</option>
+            <option value="2F_NS_N">신경과</option>
+            <option value="2F_NS_S">신경외과</option>
+            <option value="2F_INJ">주사실</option>
+            <option value="2F_PED">소아청소년과</option>
+            <option value="2F_DIA">당뇨병센터</option>
+            <option value="2F_OBGY">산부인과</option>
+            <option value="2F_OS">정형외과</option>
+            <option value="2F_URO">비뇨의학과</option>
+            <option value="2F_PSY">정신건강의학과</option>
+            <option value="2F_VAS">혈관센터</option>
+          </optgroup>
+          <optgroup label="[1층 부서]">
+            <option value="1F_REG">정문 안내데스크</option>
+            <option value="1F_RAD">영상의학팀</option>
+            <option value="1F_BLD">채혈실</option>
+            <option value="1F_EMG">응급의료센터</option>
+            <option value="1F_US">초음파실</option>
+            <option value="1F_REF">진료협력센터</option>
+            <option value="1F_PHA">약국</option>
+          </optgroup>
+        </select>
+      </div>
     </div>
 
     <div class="form-group">
-      <label class="form-label">현재 위치 (출발 부서 선택)</label>
-      <select id="startLocSelect" onchange="triggerAutoUpdate()">
-        <optgroup label="[2층 부서]">
-          <option value="2F_DENT" selected>치과</option>
-          <option value="2F_MED">내과</option>
-          <option value="2F_NS_N">신경과</option>
-          <option value="2F_NS_S">신경외과</option>
-          <option value="2F_INJ">주사실</option>
-          <option value="2F_PED">소아청소년과</option>
-          <option value="2F_DIA">당뇨병센터</option>
-          <option value="2F_OBGY">산부인과</option>
-          <option value="2F_OS">정형외과</option>
-          <option value="2F_URO">비뇨의학과</option>
-          <option value="2F_PSY">정신건강의학과</option>
-          <option value="2F_VAS">혈관센터</option>
-        </optgroup>
-        <optgroup label="[1층 부서]">
-          <option value="1F_REG">정문 출입구 / 안내데스크</option>
-          <option value="1F_RAD">영상의학팀 (CT/MRI/일반촬영)</option>
-          <option value="1F_BLD">채혈실</option>
-          <option value="1F_EMG">응급의료센터</option>
-          <option value="1F_US">초음파실</option>
-          <option value="1F_REF">진료협력센터</option>
-          <option value="1F_PHA">약국</option>
-        </optgroup>
-      </select>
-    </div>
-
-    <div class="form-group">
-      <label class="form-label">환자 방문 순서 (1 ➔ 2 ➔ 3 순차 동선)</label>
+      <label class="form-label">
+        <span>환자 순차 동선 설정 (부서별 실시간 대기시간 연동)</span>
+        <span style="font-size: 11px; color: var(--text-muted);">자동 재배열 지원</span>
+      </label>
       <div class="stops-container" id="stopsContainer">
         <!-- 동적으로 단계 행 생성 -->
       </div>
@@ -148,15 +210,13 @@
     </div>
 
     <div class="form-group">
-      <label class="form-label">층간 이동 선호 통로 (1F ⇄ 2F)</label>
+      <label class="form-label">층간 이동 통로 (1F ⇄ 2F)</label>
       <select id="stairPreference" onchange="triggerAutoUpdate()">
         <option value="UPPER">상단 계단 (북측 신속 이동)</option>
         <option value="LOWER">하단 계단 (남측/정문 방향)</option>
         <option value="EV">중앙 엘리베이터 (배리어프리/휠체어)</option>
       </select>
     </div>
-
-    <button type="button" class="btn-primary" onclick="generateSmartQR(true)">동선 확정 및 전용 QR 새로고침</button>
 
     <div class="qr-result-box" id="qrResultBox">
       <p style="font-size: 13px; font-weight: 800; color: var(--primary); margin-bottom: 6px;">환자 휴대폰 카메라로 즉시 스캔하세요</p>
@@ -200,20 +260,41 @@
       <span id="voiceMessage">복도를 따라 주사실로 이동하세요.</span>
     </div>
 
-    <div class="bottom-bar">
-      <button class="btn-bottom next" onclick="simulateCheckInNext()">🚩 다음 장소 도착 (QR스캔)</button>
-      <button class="btn-bottom emergency" onclick="alert('가장 가까운 간호스테이션으로 호출 신호가 전송되었습니다.')">📞 도움 요청</button>
+    <!-- 환자 컨트롤러: 뒤로가기(실수 복원), QR스캔/도착, 도움요청 -->
+    <div class="patient-control-bar">
+      <button class="btn-ctrl btn-prev" onclick="handlePatientStepBack()" title="실수로 다음 장소를 눌렀을 때 되돌리기">◀ 이전 복귀</button>
+      <button class="btn-ctrl btn-next" onclick="simulateCheckInNext()">🚩 장소 도착 (QR스캔)</button>
+      <button class="btn-ctrl btn-call" onclick="alert('가장 가까운 간호스테이션으로 호출 신호가 전송되었습니다.')">📞 호출</button>
     </div>
   </div>
 
 </div>
 
 <script>
-  // 부천성모병원 1F / 2F 정밀 부서 좌표 (비율 1000 기준, 도면 겹침 및 여백 완벽 교정)
+  // 부서별 실시간 모의 대기시간 (분 단위)
+  const WAIT_TIMES = {
+    '2F_INJ': 25,  // 주사실: 25분 (대기 김)
+    '1F_BLD': 5,   // 채혈실: 5분 (대기 짧음 -> 20분 차이 발생!)
+    '1F_RAD': 15,  // 영상의학팀: 15분
+    '2F_DENT': 10,
+    '2F_MED': 30,
+    '2F_PED': 8,
+    '2F_DIA': 12,
+    '2F_OBGY': 14,
+    '2F_OS': 20,
+    '2F_URO': 10,
+    '2F_PSY': 5,
+    '2F_NS_N': 10,
+    '2F_NS_S': 15,
+    '1F_US': 20,
+    '1F_PHA': 10
+  };
+
+  // 부천성모병원 1F / 2F 정밀 부서 좌표 (도면 겹침 및 소아청소년과 완벽 교정)
   const DEPARTMENTS = {
     // 1층 부서
     '1F_REG':  { name: '정문/안내',   floor: '1F', x: 500, y: 920, w: 120, h: 40,  color: '#F1F5F9' },
-    '1F_RAD':  { name: '영상의학팀',   floor: '1F', x: 220, y: 440, w: 330, h: 560, color: '#84CC16', isZone: true, sub: '(CT, MRI, 촬영실)' },
+    '1F_RAD':  { name: '영상의학팀',   floor: '1F', x: 220, y: 440, w: 330, h: 560, color: '#84CC16', isZone: true, sub: '(CT, MRI, 일반촬영)' },
     '1F_BLD':  { name: '채혈실',       floor: '1F', x: 565, y: 495, w: 75,  h: 80,  color: '#CBD5E1' },
     '1F_EMG':  { name: '응급의료센터', floor: '1F', x: 760, y: 510, w: 310, h: 360, color: '#E2E8F0', isZone: true },
     '1F_US':   { name: '초음파실',     floor: '1F', x: 865, y: 295, w: 110, h: 55,  color: '#CBD5E1' },
@@ -223,15 +304,16 @@
     '1F_STAIR_DN': { name: '하단계단', floor: '1F', x: 430, y: 575 },
     '1F_EV':       { name: '중앙 E/V',  floor: '1F', x: 540, y: 320 },
 
-    // 2층 부서
+    // 2층 부서 (소아청소년과 및 주변 크기/위치 최적화 완료)
     '2F_DENT': { name: '치과',         floor: '2F', x: 180, y: 775, w: 115, h: 190, color: '#E2E8F0' },
     '2F_NS_N': { name: '신경과',       floor: '2F', x: 265, y: 715, w: 46,  h: 75,  color: '#CBD5E1' },
     '2F_NS_S': { name: '신경외과',     floor: '2F', x: 325, y: 835, w: 145, h: 75,  color: '#E2E8F0' },
     '2F_MED':  { name: '내과',         floor: '2F', x: 560, y: 835, w: 300, h: 75,  color: '#1D4ED8', isZone: true },
     '2F_PSY':  { name: '정신건강의학과', floor: '2F', x: 785, y: 835, w: 125, h: 75,  color: '#E2E8F0' },
-    '2F_INJ':  { name: '주사실',       floor: '2F', x: 280, y: 575, w: 145, h: 80,  color: '#CBD5E1' },
-    '2F_PED':  { name: '소아청소년과', floor: '2F', x: 280, y: 475, w: 145, h: 85,  color: '#E2E8F0' },
-    '2F_OBGY': { name: '산부인과',     floor: '2F', x: 145, y: 410, w: 180, h: 200, color: '#E2E8F0' },
+    '2F_INJ':  { name: '주사실',       floor: '2F', x: 280, y: 575, w: 140, h: 75,  color: '#CBD5E1' },
+    // 소아청소년과: 주사실 위쪽으로 적정 간격(y: 470) 확보 및 글씨 넘침 방지
+    '2F_PED':  { name: '소아청소년과', floor: '2F', x: 280, y: 470, w: 140, h: 75,  color: '#E2E8F0' },
+    '2F_OBGY': { name: '산부인과',     floor: '2F', x: 145, y: 410, w: 180, h: 190, color: '#E2E8F0' },
     '2F_DIA':  { name: '당뇨병센터',   floor: '2F', x: 365, y: 240, w: 160, h: 115, color: '#E2E8F0' },
     '2F_URO':  { name: '비뇨의학과',   floor: '2F', x: 760, y: 355, w: 310, h: 95,  color: '#E2E8F0' },
     '2F_OS':   { name: '정형외과',     floor: '2F', x: 760, y: 460, w: 310, h: 95,  color: '#E2E8F0' },
@@ -242,10 +324,9 @@
     '2F_EV':       { name: '중앙 E/V',  floor: '2F', x: 540, y: 295 }
   };
 
-  // 모든 부서 선택지 HTML 생성용 옵션 목록
   const DEP_OPTIONS_HTML = `
     <optgroup label="[2층 부서]">
-      <option value="2F_INJ">주사실</option>
+      <option value="2F_INJ">주사실 (대기 약 25분)</option>
       <option value="2F_MED">내과</option>
       <option value="2F_NS_N">신경과</option>
       <option value="2F_NS_S">신경외과</option>
@@ -259,28 +340,27 @@
       <option value="2F_VAS">혈관센터</option>
     </optgroup>
     <optgroup label="[1층 부서]">
-      <option value="1F_BLD">채혈실</option>
-      <option value="1F_RAD">영상의학팀 (CT/MRI/일반촬영)</option>
+      <option value="1F_BLD">채혈실 (대기 약 5분)</option>
+      <option value="1F_RAD">영상의학팀 (CT/MRI/촬영)</option>
       <option value="1F_US">초음파실</option>
       <option value="1F_REF">진료협력센터</option>
       <option value="1F_PHA">약국</option>
-      <option value="1F_REG">정문 출입구 / 안내데스크</option>
+      <option value="1F_REG">정문 안내데스크</option>
     </optgroup>
   `;
 
-  // 기본 상태 관리
+  // 상태 관리
   let currentPatientData = {
     name: '김성모 환자님',
     startLoc: '2F_DENT',
     currentLoc: '2F_DENT',
-    stops: ['2F_INJ', '1F_BLD', '1F_RAD'], // 기본: 1.주사실 -> 2.채혈실 -> 3.영상의학팀
+    stops: ['2F_INJ', '1F_BLD', '1F_RAD'], // 1.주사실 -> 2.채혈실 -> 3.영상의학팀
     stairPref: 'UPPER',
     activeStepIndex: 0
   };
 
   let activeFloorView = '2F';
 
-  // URL 파라미터 파싱 (스마트폰 카메라로 접속했을 때 자동 데이터 주입)
   function parseUrlParams() {
     const params = new URLSearchParams(window.location.search);
     if (params.has('p')) currentPatientData.name = decodeURIComponent(params.get('p'));
@@ -292,20 +372,22 @@
       const stopsArr = params.get('stops').split(',').filter(Boolean);
       if (stopsArr.length > 0) currentPatientData.stops = stopsArr;
     }
+    if (params.has('step')) currentPatientData.activeStepIndex = parseInt(params.get('step')) || 0;
     if (params.has('stair')) currentPatientData.stairPref = params.get('stair');
   }
 
   window.addEventListener('DOMContentLoaded', () => {
     parseUrlParams();
 
-    // 입력 폼에 초기값 반영
     document.getElementById('patientNameInput').value = currentPatientData.name;
     document.getElementById('startLocSelect').value = currentPatientData.startLoc;
     document.getElementById('stairPreference').value = currentPatientData.stairPref;
 
     initStopsUI();
     setupCanvas();
-    generateSmartQR(false); // 초기 QR 생성
+    generateSmartQR();
+    checkWaitTimeRecommendation();
+    updateConsoleView();
     renderAll();
   });
 
@@ -321,11 +403,15 @@
     const container = document.getElementById('stopsContainer');
     const row = document.createElement('div');
     row.className = 'stop-item';
+    const wait = WAIT_TIMES[selectedVal] || 10;
+    const isLong = wait >= 20;
+
     row.innerHTML = `
       <div class="stop-num">${idx + 1}</div>
       <select class="stop-select" onchange="triggerAutoUpdate()">
         ${DEP_OPTIONS_HTML}
       </select>
+      <span class="wait-badge ${isLong ? 'long' : ''}">⏳ 대기 ${wait}분</span>
       <button type="button" class="btn-remove" onclick="removeStopRow(this)">✕</button>
     `;
     container.appendChild(row);
@@ -356,39 +442,142 @@
   }
 
   function triggerAutoUpdate() {
-    // 폼 입력값을 실시간 데이터로 수집
     currentPatientData.name = document.getElementById('patientNameInput').value || '환자님';
     currentPatientData.startLoc = document.getElementById('startLocSelect').value;
-    currentPatientData.currentLoc = currentPatientData.startLoc;
+    
+    // activeStepIndex가 0이면 시작위치로 맞춤
+    if (currentPatientData.activeStepIndex === 0) {
+      currentPatientData.currentLoc = currentPatientData.startLoc;
+    }
     currentPatientData.stairPref = document.getElementById('stairPreference').value;
 
     const selects = document.querySelectorAll('.stop-select');
     currentPatientData.stops = Array.from(selects).map(s => s.value);
-    currentPatientData.activeStepIndex = 0;
 
-    generateSmartQR(false);
+    // 뱃지 업데이트
+    document.querySelectorAll('.stop-item').forEach(item => {
+      const val = item.querySelector('.stop-select').value;
+      const wait = WAIT_TIMES[val] || 10;
+      const badge = item.querySelector('.wait-badge');
+      badge.innerText = `⏳ 대기 ${wait}분`;
+      badge.className = `wait-badge ${wait >= 20 ? 'long' : ''}`;
+    });
+
+    checkWaitTimeRecommendation();
+    generateSmartQR();
+    updateConsoleView();
     renderAll();
   }
 
-  // QR 코드 실시간 생성 (추가된 모든 동선 포함)
-  function generateSmartQR(speak = true) {
+  // 10분 룰: 첫 번째 부서와 두 번째 부서의 대기시간 비교 및 추천 배너
+  function checkWaitTimeRecommendation() {
+    const banner = document.getElementById('recommendBanner');
+    if (currentPatientData.stops.length >= 2) {
+      const stop1 = currentPatientData.stops[0];
+      const stop2 = currentPatientData.stops[1];
+      const wait1 = WAIT_TIMES[stop1] || 10;
+      const wait2 = WAIT_TIMES[stop2] || 10;
+
+      // 1번 부서 대기시간이 2번 부서보다 10분 이상 더 길 경우
+      if (wait1 - wait2 >= 10) {
+        const name1 = DEPARTMENTS[stop1] ? DEPARTMENTS[stop1].name : stop1;
+        const name2 = DEPARTMENTS[stop2] ? DEPARTMENTS[stop2].name : stop2;
+        document.getElementById('bannerMessage').innerHTML = `
+          <b>${name1}</b> 예상 대기시간(${wait1}분)이 <b>${name2}</b>(${wait2}분)보다 <b>${wait1 - wait2}분 더 깁니다.</b><br>
+          대기 없는 <b>[${name2}]을(를) 먼저 방문</b>하시도록 환자 동선을 변경하시겠습니까?
+        `;
+        banner.classList.add('active');
+        return;
+      }
+    }
+    banner.classList.remove('active');
+  }
+
+  // 추천 동선 원클릭 적용 (순서 스왑)
+  function applySmartSwap() {
+    if (currentPatientData.stops.length >= 2) {
+      const temp = currentPatientData.stops[0];
+      currentPatientData.stops[0] = currentPatientData.stops[1];
+      currentPatientData.stops[1] = temp;
+
+      initStopsUI();
+      triggerAutoUpdate();
+      speakMessage("지능형 동선 최적화로 대기시간이 짧은 부서가 1번 순서로 재배열되었습니다.");
+    }
+  }
+
+  // 간호사 실시간 부서 콘솔 렌더링
+  function updateConsoleView() {
+    const selectedDept = document.getElementById('consoleDeptSelector').value;
+    const container = document.getElementById('patientQueueContainer');
+    const targetKey = currentPatientData.stops[currentPatientData.activeStepIndex];
+
+    const deptName = DEPARTMENTS[selectedDept] ? DEPARTMENTS[selectedDept].name : selectedDept;
+
+    // 해당 부서로 환자가 오고 있거나 도착해 있는 경우
+    if (targetKey === selectedDept) {
+      container.innerHTML = `
+        <div class="patient-queue-card">
+          <div class="queue-info">
+            <h4>📢 ${currentPatientData.name} (현재 우리 부서로 이동 중)</h4>
+            <p>이전 부서: ${DEPARTMENTS[currentPatientData.currentLoc] ? DEPARTMENTS[currentPatientData.currentLoc].name : '이동 중'} | 순서: ${currentPatientData.activeStepIndex + 1}단계</p>
+          </div>
+          <div class="queue-actions">
+            <button class="btn-action btn-bypass" onclick="nurseBypassNext()" title="대기 길어 다른 곳 먼저 보내기">다음 장소 먼저 가기 ↷</button>
+            <button class="btn-action btn-complete" onclick="nurseCompleteCare()">진료 완료 (딸깍) ✔</button>
+          </div>
+        </div>
+      `;
+    } else {
+      container.innerHTML = `
+        <div style="font-size: 12px; color: var(--text-muted); padding: 10px; text-align: center; background: #fff; border-radius: 8px;">
+          현재 [${deptName}] 부서로 배정된 유입 환자가 없습니다. (원활)
+        </div>
+      `;
+    }
+  }
+
+  // 간호사 진료 완료 딸깍 버튼 -> 환자 화면 자동 다음으로 전진
+  function nurseCompleteCare() {
+    simulateCheckInNext();
+    updateConsoleView();
+    speakMessage(`${currentPatientData.name}님의 진료가 완료되어 다음 목적지로 자동 안내합니다.`);
+  }
+
+  // 간호사가 현장 대기 지연 시 "다음 장소 먼저 가기" 클릭
+  function nurseBypassNext() {
+    if (currentPatientData.activeStepIndex + 1 < currentPatientData.stops.length) {
+      const curIdx = currentPatientData.activeStepIndex;
+      const temp = currentPatientData.stops[curIdx];
+      currentPatientData.stops[curIdx] = currentPatientData.stops[curIdx + 1];
+      currentPatientData.stops[curIdx + 1] = temp;
+
+      initStopsUI();
+      triggerAutoUpdate();
+      alert('환자의 순서가 변경되어 대기가 적은 다음 부서로 먼저 이동하도록 업데이트되었습니다.');
+    } else {
+      alert('더 이상 변경할 다음 방문 부서가 없습니다.');
+    }
+  }
+
+  // QR 코드 실시간 생성
+  function generateSmartQR() {
     const qrcodeDiv = document.getElementById('qrcode');
     qrcodeDiv.innerHTML = '';
 
     const baseUri = window.location.origin + window.location.pathname;
-    const targetUrl = `${baseUri}?p=${encodeURIComponent(currentPatientData.name)}&start=${currentPatientData.startLoc}&stops=${currentPatientData.stops.join(',')}&stair=${currentPatientData.stairPref}`;
+    const targetUrl = `${baseUri}?p=${encodeURIComponent(currentPatientData.name)}&start=${currentPatientData.startLoc}&stops=${currentPatientData.stops.join(',')}&step=${currentPatientData.activeStepIndex}&stair=${currentPatientData.stairPref}`;
 
     new QRCode(qrcodeDiv, {
       text: targetUrl,
-      width: 130,
-      height: 130,
+      width: 125,
+      height: 125,
       colorDark: "#003893",
       colorLight: "#ffffff",
       correctLevel: QRCode.CorrectLevel.M
     });
 
     document.getElementById('qrUrlText').innerText = targetUrl;
-    if (speak) speakMessage(`${currentPatientData.name}, 맞춤형 동선 QR이 생성되었습니다.`);
   }
 
   function switchFloorDisplay(floor) {
@@ -442,8 +631,8 @@
       ctx.fill();
       ctx.stroke();
 
-      // 글씨 넘침 방지 폰트 크기 동적 산정
-      let fontSize = Math.min(rw / (dep.name.length * 1.1), rh * 0.45, 20);
+      // 소아청소년과 등 글자 넘침 방지 폰트 계산
+      let fontSize = Math.min(rw / (dep.name.length * 1.15), rh * 0.42, 19);
       if (fontSize < 10) fontSize = 10;
       ctx.font = `bold ${fontSize}px Pretendard, sans-serif`;
       ctx.fillStyle = (dep.color === '#1D4ED8' || dep.color === '#84CC16') ? '#FFFFFF' : '#1E293B';
@@ -464,7 +653,7 @@
     // 4. 이동 점선 경로
     drawNavigationPath(w, h);
 
-    // 5. 현재 위치 빨간색 타겟 마커 (중요 요구사항)
+    // 5. 현재 위치 빨간색 타겟 마커
     const curDep = DEPARTMENTS[currentPatientData.currentLoc];
     if (curDep && curDep.floor === activeFloorView) {
       drawRedCurrentLocationMarker(curDep.x * (w / 1000), curDep.y * (h / 1000));
@@ -475,42 +664,37 @@
     ctx.fillStyle = '#F8FAFC';
     ctx.strokeStyle = '#64748B';
     ctx.lineWidth = 1.5;
-    ctx.strokeRect(x - 28, y - 35, 56, 70);
+    ctx.strokeRect(x - 26, y - 32, 52, 64);
     ctx.fillStyle = '#475569';
-    ctx.font = 'bold 13px sans-serif';
+    ctx.font = 'bold 12px sans-serif';
     ctx.textAlign = 'center';
-    ctx.fillText('🪜', x, y - 8);
+    ctx.fillText('🪜', x, y - 6);
     ctx.fillText(label, x, y + 16);
   }
 
-  // 선명한 현재 위치 빨간색 마커
   function drawRedCurrentLocationMarker(x, y) {
-    // 외부 펄스 링
     ctx.fillStyle = 'rgba(225, 29, 72, 0.25)';
     ctx.beginPath();
-    ctx.arc(x, y, 28, 0, Math.PI * 2);
+    ctx.arc(x, y, 26, 0, Math.PI * 2);
     ctx.fill();
 
-    // 메인 빨간 원
     ctx.fillStyle = '#E11D48';
     ctx.beginPath();
-    ctx.arc(x, y, 14, 0, Math.PI * 2);
+    ctx.arc(x, y, 13, 0, Math.PI * 2);
     ctx.fill();
     ctx.strokeStyle = '#FFFFFF';
     ctx.lineWidth = 3;
     ctx.stroke();
 
-    // 중심 흰색 점
     ctx.fillStyle = '#FFFFFF';
     ctx.beginPath();
     ctx.arc(x, y, 4, 0, Math.PI * 2);
     ctx.fill();
 
-    // '현위치' 플로팅 텍스트 라벨
     ctx.fillStyle = '#E11D48';
     ctx.font = 'bold 12px Pretendard, sans-serif';
     ctx.textAlign = 'center';
-    ctx.fillText('● 현재위치', x, y - 32);
+    ctx.fillText('● 현재위치', x, y - 30);
   }
 
   function drawNavigationPath(w, h) {
@@ -524,16 +708,13 @@
     ctx.setLineDash([10, 6]);
     ctx.beginPath();
 
-    // 동일 층 이동
     if (curDep.floor === targetDep.floor && curDep.floor === activeFloorView) {
       ctx.moveTo(curDep.x * (w / 1000), curDep.y * (h / 1000));
       ctx.lineTo(480 * (w / 1000), curDep.y * (h / 1000));
       ctx.lineTo(480 * (w / 1000), targetDep.y * (h / 1000));
       ctx.lineTo(targetDep.x * (w / 1000), targetDep.y * (h / 1000));
       ctx.stroke();
-    } 
-    // 다른 층 이동 시 계단 경유
-    else {
+    } else {
       const stairKey = (activeFloorView === '1F')
         ? (currentPatientData.stairPref === 'LOWER' ? '1F_STAIR_DN' : '1F_STAIR_UP')
         : (currentPatientData.stairPref === 'LOWER' ? '2F_STAIR_DN' : '2F_STAIR_UP');
@@ -564,7 +745,6 @@
     const targetKey = currentPatientData.stops[currentPatientData.activeStepIndex];
     const targetDep = DEPARTMENTS[targetKey];
 
-    // 스텝 바 동적 렌더링
     const stepBar = document.getElementById('viewStepBar');
     stepBar.innerHTML = '';
     currentPatientData.stops.forEach((sKey, idx) => {
@@ -597,15 +777,35 @@
     drawHospitalMap();
   }
 
-  // 모의 체크인 (도착 시 다음 위치로 자동 전환)
+  // 환자 화면 전진 (QR 찍거나 도착 버튼 클릭)
   function simulateCheckInNext() {
     if (currentPatientData.activeStepIndex < currentPatientData.stops.length) {
       currentPatientData.currentLoc = currentPatientData.stops[currentPatientData.activeStepIndex];
       currentPatientData.activeStepIndex++;
       renderAll();
+      updateConsoleView();
+      generateSmartQR();
       speakCurrentGuide();
     } else {
       alert('모든 일정이 이미 완료되었습니다.');
+    }
+  }
+
+  // 실수 복원용 환자 뒤로가기 버튼
+  function handlePatientStepBack() {
+    if (currentPatientData.activeStepIndex > 0) {
+      currentPatientData.activeStepIndex--;
+      if (currentPatientData.activeStepIndex === 0) {
+        currentPatientData.currentLoc = currentPatientData.startLoc;
+      } else {
+        currentPatientData.currentLoc = currentPatientData.stops[currentPatientData.activeStepIndex - 1];
+      }
+      renderAll();
+      updateConsoleView();
+      generateSmartQR();
+      speakMessage("이전 장소로 복귀하여 길 안내를 다시 표시합니다.");
+    } else {
+      alert('첫 번째 출발 장소입니다.');
     }
   }
 
