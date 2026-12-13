@@ -3,7 +3,7 @@
 <head>
   <meta charset="UTF-8">
   <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no">
-  <title>부천성모 스마트 스텝 (Smart-Step) V41</title>
+  <title>부천성모 스마트 스텝 (Smart-Step) V42</title>
   <script src="https://cdnjs.cloudflare.com/ajax/libs/qrcodejs/1.0.0/qrcode.min.js"></script>
   <style>
     :root {
@@ -32,7 +32,7 @@
     .build-timestamp { font-size: 11px; font-weight: 800; color: #16A34A; background: #DCFCE7; border: 1px solid #86EFAC; padding: 2px 8px; border-radius: 6px; display: inline-flex; align-items: center; gap: 4px; }
     .badge { background: #EFF6FF; color: var(--primary); font-size: 12px; font-weight: 700; padding: 4px 10px; border-radius: 20px; border: 1px solid #BFDBFE; }
 
-    /* 실시간 검사과 대기 현황 바 */
+    /* 실시간 검사과 대기 현황 바 (드롭다운 조작 지원) */
     .test-wait-monitor {
       background: #F8FAFC;
       border: 1.5px solid var(--border);
@@ -78,10 +78,30 @@
       border-radius: 8px;
       padding: 6px 8px;
       text-align: center;
+      display: flex;
+      flex-direction: column;
+      align-items: center;
+      gap: 4px;
     }
     .monitor-dept { font-size: 11px; font-weight: 700; color: var(--text-muted); }
-    .monitor-time { font-size: 14px; font-weight: 900; color: var(--primary); margin-top: 2px; }
-    .monitor-time.busy { color: var(--accent); }
+    .monitor-time-select {
+      width: 100%;
+      padding: 4px 2px;
+      font-size: 13px;
+      font-weight: 800;
+      color: var(--primary);
+      border: 1.5px solid #CBD5E1;
+      border-radius: 6px;
+      background: #FFF;
+      text-align: center;
+      outline: none;
+      cursor: pointer;
+    }
+    .monitor-time-select.busy {
+      color: var(--accent);
+      border-color: #FCA5A5;
+      background: #FEF2F2;
+    }
 
     /* 10분 룰 스마트 동선 추천 배너 */
     .smart-recommend-banner { display: none; background: #FEF3C7; border: 1.5px solid #F59E0B; border-radius: 14px; padding: 14px; animation: slideDown 0.3s ease; }
@@ -342,36 +362,36 @@
           <span>🏥 부천성모 스마트 관제센터</span>
         </div>
         <div class="build-timestamp" id="dynamicBuildTimestamp">
-          <span>⚡ 실시간 빌드: V41 (4대검사과 1~15분랜덤/스마트팝업/도면보존)</span>
+          <span>⚡ 실시간 빌드: V42 (대기시간 드롭다운/도면빨강점제거/도면보존)</span>
         </div>
       </div>
       <span class="badge">외래 지능형 오케스트레이션</span>
     </div>
 
-    <!-- [핵심] 4대 검사과 실시간 대기시간 모니터 (1~15분 랜덤 반영) -->
+    <!-- [핵심] 4대 검사과 실시간 대기 현황 바 (드롭다운 조작 + 1~15분 랜덤) -->
     <div class="test-wait-monitor">
       <div class="monitor-header">
         <div class="monitor-title">
-          <span>🧪 주요 4대 검사과 실시간 대기 현황 (1~15분 가변)</span>
+          <span>🧪 주요 4대 검사과 실시간 대기 현황 (1~15분 설정/랜덤)</span>
         </div>
         <button type="button" class="btn-refresh-time" onclick="randomizeTestWaitTimes(true)">🔄 대기시간 재측정</button>
       </div>
       <div class="monitor-grid">
         <div class="monitor-card">
           <div class="monitor-dept">2F 주사실</div>
-          <div class="monitor-time" id="timeVal_2F_INJ">--분</div>
+          <select id="timeSelect_2F_INJ" class="monitor-time-select" onchange="onWaitTimeDropdownChange('2F_INJ', this.value)"></select>
         </div>
         <div class="monitor-card">
           <div class="monitor-dept">1F 채혈실</div>
-          <div class="monitor-time" id="timeVal_1F_BLD">--분</div>
+          <select id="timeSelect_1F_BLD" class="monitor-time-select" onchange="onWaitTimeDropdownChange('1F_BLD', this.value)"></select>
         </div>
         <div class="monitor-card">
           <div class="monitor-dept">1F 영상의학팀</div>
-          <div class="monitor-time" id="timeVal_1F_RAD">--분</div>
+          <select id="timeSelect_1F_RAD" class="monitor-time-select" onchange="onWaitTimeDropdownChange('1F_RAD', this.value)"></select>
         </div>
         <div class="monitor-card">
           <div class="monitor-dept">1F 초음파실</div>
-          <div class="monitor-time" id="timeVal_1F_US">--분</div>
+          <select id="timeSelect_1F_US" class="monitor-time-select" onchange="onWaitTimeDropdownChange('1F_US', this.value)"></select>
         </div>
       </div>
     </div>
@@ -574,7 +594,7 @@
     const dateStr = `${now.getFullYear()}.${pad(now.getMonth() + 1)}.${pad(now.getDate())} ${pad(now.getHours())}:${pad(now.getMinutes())}:${pad(now.getSeconds())}`;
     const el = document.getElementById('dynamicBuildTimestamp');
     if (el) {
-      el.innerHTML = `<span>⚡ 실시간 빌드: V41 (${dateStr} KST 4대검사과 1~15분랜덤/스마트팝업/도면보존)</span>`;
+      el.innerHTML = `<span>⚡ 실시간 빌드: V42 (${dateStr} KST 대기시간 드롭다운/도면빨강점제거/도면보존)</span>`;
     }
   }
 
@@ -611,17 +631,51 @@
     '1F_EMG': 5
   };
 
+  // 1~15분 선택 드롭다운 옵션 HTML 생성
+  function generateTimeOptionsHtml(selectedTime) {
+    let opts = '';
+    for (let m = 1; m <= 15; m++) {
+      opts += `<option value="${m}" ${m === selectedTime ? 'selected' : ''}>${m}분</option>`;
+    }
+    return opts;
+  }
+
+  // 4대 검사과 대기시간 드롭다운 UI 초기화 및 값 바인딩
+  function populateWaitTimeDropdowns() {
+    TEST_DEPTS.forEach(deptKey => {
+      const selEl = document.getElementById(`timeSelect_${deptKey}`);
+      if (selEl) {
+        const curVal = WAIT_TIMES[deptKey] || 5;
+        selEl.innerHTML = generateTimeOptionsHtml(curVal);
+        selEl.className = `monitor-time-select ${curVal >= 10 ? 'busy' : ''}`;
+      }
+    });
+  }
+
+  // 사용자가 드롭다운에서 직접 대기시간 변경 시 호출
+  function onWaitTimeDropdownChange(deptKey, newVal) {
+    const minVal = parseInt(newVal, 10) || 5;
+    WAIT_TIMES[deptKey] = minVal;
+
+    const selEl = document.getElementById(`timeSelect_${deptKey}`);
+    if (selEl) {
+      selEl.className = `monitor-time-select ${minVal >= 10 ? 'busy' : ''}`;
+    }
+
+    triggerAutoUpdate();
+    checkForLongWaitModal();
+  }
+
   // 4대 검사과 대기시간을 1~15분 사이 랜덤으로 생성
   function randomizeTestWaitTimes(isUserManual = false) {
     TEST_DEPTS.forEach(deptKey => {
-      // 1 ~ 15분 사이 랜덤 정수 생성
       const randMin = Math.floor(Math.random() * 15) + 1;
       WAIT_TIMES[deptKey] = randMin;
 
-      const el = document.getElementById(`timeVal_${deptKey}`);
-      if (el) {
-        el.innerText = `${randMin}분`;
-        el.className = `monitor-time ${randMin >= 10 ? 'busy' : ''}`;
+      const selEl = document.getElementById(`timeSelect_${deptKey}`);
+      if (selEl) {
+        selEl.value = randMin;
+        selEl.className = `monitor-time-select ${randMin >= 10 ? 'busy' : ''}`;
       }
     });
 
@@ -690,7 +744,7 @@
     }
   };
 
-  // [절대 보존] 빨강 동그라미 출입문 좌표
+  // [절대 보존] 출입문 및 내비게이션 웨이포인트 좌표
   const DEPARTMENTS = {
     '1F_RAD':      { name: '영상의학팀', floor: '1F', door: {x: 390, y: 360}, waypoint: {x: 500, y: 360} },
     '1F_STAIR_UP': { name: '상단계단', floor: '1F', door: {x: 446, y: 156}, waypoint: {x: 500, y: 156} },
@@ -781,6 +835,7 @@
 
   window.addEventListener('DOMContentLoaded', () => {
     updateBuildTimestamp();
+    populateWaitTimeDropdowns();
     randomizeTestWaitTimes(false);
     parseUrlParams();
 
@@ -801,7 +856,6 @@
     updateConsoleView();
     renderAll();
 
-    // 초기 로딩 시 대기시간 비교 후 팝업 조건 확인
     setTimeout(checkForLongWaitModal, 400);
   });
 
@@ -914,15 +968,13 @@
     renderAll();
   }
 
-  // [핵심] 대기시간이 긴 경우 팝업창을 띄워 짧은 곳 먼저 안내할지 확인
+  // 대기시간이 긴 경우 팝업창을 띄워 짧은 곳 먼저 안내할지 확인
   function checkForLongWaitModal() {
     if (currentPatientData.stops.length < 2) return;
 
-    // 현재 첫 번째 방문 부서와 이후 방문 부서들의 대기시간 비교
     const firstStop = currentPatientData.stops[0];
     const firstWait = WAIT_TIMES[firstStop] || 0;
 
-    // 남아있는 부서들 중 최소 대기시간 부서 탐색
     let minWait = firstWait;
     let minStop = firstStop;
 
@@ -935,7 +987,6 @@
       }
     }
 
-    // 첫 번째 부서보다 5분 이상 대기시간이 짧은 부서가 있다면 팝업 안내
     if (firstWait - minWait >= 5) {
       const nameFirst = DEPARTMENTS[firstStop] ? DEPARTMENTS[firstStop].name : firstStop;
       const nameMin = DEPARTMENTS[minStop] ? DEPARTMENTS[minStop].name : minStop;
@@ -958,11 +1009,9 @@
     if (modal) modal.classList.remove('active');
   }
 
-  // 팝업 승인 시 대기시간이 짧은 순서대로 정렬하여 적용
   function acceptSmartModalOptimization() {
     closeSmartModal();
 
-    // 환자가 가야 할 검사 부서들을 대기시간 오름차순(짧은 순)으로 정렬
     currentPatientData.stops.sort((a, b) => {
       const waitA = WAIT_TIMES[a] || 0;
       const waitB = WAIT_TIMES[b] || 0;
@@ -1123,7 +1172,7 @@
     return 'LOWER';
   }
 
-  // [절대 보존] 도면 렌더링 엔진
+  // [절대 보존] 도면 렌더링 엔진 (출입문 빨간 점 제거)
   function drawHospitalMap() {
     if (!ctx) return;
     const w = canvas.width;
@@ -1215,23 +1264,7 @@
       ctx.restore();
     });
 
-    // 4. 출입문 붉은 원형 마커 표시
-    Object.keys(DEPARTMENTS).forEach(key => {
-      const d = DEPARTMENTS[key];
-      if (d.floor === activeFloorView && d.door) {
-        ctx.save();
-        ctx.fillStyle = '#DC2626';
-        ctx.beginPath();
-        ctx.arc(d.door.x * scaleX, d.door.y * scaleY, 5, 0, Math.PI * 2);
-        ctx.fill();
-        ctx.strokeStyle = '#FFFFFF';
-        ctx.lineWidth = 2;
-        ctx.stroke();
-        ctx.restore();
-      }
-    });
-
-    // 5. 복도 전용 내비게이션 화살표 오버레이
+    // 4. 복도 전용 내비게이션 화살표 오버레이 (출입문 빨간 점은 요청에 따라 생략)
     drawOverlayNavigation(w, h, scaleX, scaleY);
   }
 
