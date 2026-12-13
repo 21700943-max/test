@@ -3,7 +3,7 @@
 <head>
   <meta charset="UTF-8">
   <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no">
-  <title>부천성모 스마트 스텝 (Smart-Step) V44</title>
+  <title>부천성모 스마트 스텝 (Smart-Step) V45</title>
   <script src="https://cdnjs.cloudflare.com/ajax/libs/qrcodejs/1.0.0/qrcode.min.js"></script>
   <style>
     :root {
@@ -164,6 +164,8 @@
     .step-chip { flex-shrink: 0; padding: 4px 8px; border-radius: 14px; font-size: 11px; font-weight: 700; background: #F1F5F9; color: var(--text-muted); border: 1px solid #E2E8F0; }
     .step-chip.active { background: var(--primary); color: #fff; border-color: var(--primary); }
     .step-chip.done { background: #E2E8F0; color: #94A3B8; text-decoration: line-through; }
+    .step-chip.exit-step { background: #ECFDF5; color: #059669; border-color: #A7F3D0; }
+    .step-chip.exit-step.active { background: #059669; color: #FFFFFF; }
 
     /* 도면 캔버스 */
     .map-container { flex: 1; background: #F8FAFC; border-radius: 16px; margin-top: 8px; border: 1.5px solid #E2E8F0; position: relative; overflow: hidden; display: flex; flex-direction: column; }
@@ -396,7 +398,7 @@
           <span>🏥 부천성모 스마트 관제센터</span>
         </div>
         <div class="build-timestamp" id="dynamicBuildTimestamp">
-          <span>⚡ 실시간 빌드: V44 (최단거리계단자동라우팅/도면완전보존)</span>
+          <span>⚡ 실시간 빌드: V45 (맞춤수납및정문귀가안내/도면완전보존)</span>
         </div>
       </div>
       <span class="badge">외래 지능형 오케스트레이션</span>
@@ -492,8 +494,8 @@
 
     <div class="form-group">
       <label class="form-label">
-        <span>환자 순차 동선 설정 (주요 4대 검사과 실시간 대기 연동)</span>
-        <span style="font-size: 11px; color: var(--text-muted);">대기시간 긴 경우 팝업 안내</span>
+        <span>환자 순차 동선 설정 (검사 완료 후 맞춤 수납 및 정문 귀가 자동 연동)</span>
+        <span style="font-size: 11px; color: var(--text-muted);">완료 시 정문 퇴원</span>
       </label>
       <div class="stops-container" id="stopsContainer"></div>
       <button type="button" class="btn-add-stop" onclick="addStopStep()">+ 다음 방문 부서 추가</button>
@@ -633,7 +635,7 @@
     const dateStr = `${now.getFullYear()}.${pad(now.getMonth() + 1)}.${pad(now.getDate())} ${pad(now.getHours())}:${pad(now.getMinutes())}:${pad(now.getSeconds())}`;
     const el = document.getElementById('dynamicBuildTimestamp');
     if (el) {
-      el.innerHTML = `<span>⚡ 실시간 빌드: V44 (${dateStr} KST 최단거리계단자동라우팅/도면완전보존)</span>`;
+      el.innerHTML = `<span>⚡ 실시간 빌드: V45 (${dateStr} KST 맞춤수납및정문귀가안내/도면완전보존)</span>`;
     }
   }
 
@@ -783,7 +785,7 @@
     }
   };
 
-  // [절대 보존] 출입문 및 내비게이션 웨이포인트 좌표
+  // [절대 보존] 출입문 및 내비게이션 웨이포인트 좌표 (2F 하단계단 앞 수납처 & 1F 진료협력센터 좌측 수납처 신설)
   const DEPARTMENTS = {
     '1F_RAD':      { name: '영상의학팀', floor: '1F', door: {x: 390, y: 360}, waypoint: {x: 500, y: 360} },
     '1F_STAIR_UP': { name: '상단계단', floor: '1F', door: {x: 446, y: 156}, waypoint: {x: 500, y: 156} },
@@ -792,12 +794,16 @@
     '1F_BLD':      { name: '채혈실', floor: '1F', door: {x: 545, y: 412}, waypoint: {x: 500, y: 412} },
     '1F_EMG':      { name: '응급의료센터', floor: '1F', door: {x: 875, y: 625}, waypoint: {x: 500, y: 705}, branchPoint: {x: 875, y: 705} },
     '1F_REF':      { name: '진료협력센터', floor: '1F', door: {x: 640, y: 695}, waypoint: {x: 500, y: 705}, branchPoint: {x: 640, y: 705} },
+    // 1층 수납처: 진료협력센터 좌측 복도 변
+    '1F_PAY':      { name: '1층 수납창구(진료협력센터 옆)', floor: '1F', door: {x: 545, y: 665}, waypoint: {x: 500, y: 665} },
     '1F_PHA':      { name: '약국', floor: '1F', door: {x: 280, y: 735}, waypoint: {x: 500, y: 735} },
-    '1F_REG':      { name: '정문출입구', floor: '1F', door: {x: 500, y: 805}, waypoint: {x: 500, y: 805} },
+    '1F_REG':      { name: '정문출입구(귀가)', floor: '1F', door: {x: 500, y: 805}, waypoint: {x: 500, y: 805} },
 
     '2F_DIA':      { name: '당뇨병센터', floor: '2F', door: {x: 235, y: 245}, waypoint: {x: 445, y: 260}, branchPoint: {x: 235, y: 260} },
     '2F_STAIR_UP': { name: '상단계단', floor: '2F', door: {x: 350, y: 210}, waypoint: {x: 445, y: 210} },
     '2F_STAIR_DN': { name: '하단계단', floor: '2F', door: {x: 350, y: 570}, waypoint: {x: 445, y: 570} },
+    // 2층 수납처: 2층 하단계단 앞 맞은편 복도 변
+    '2F_PAY':      { name: '2층 수납기(하단계단 앞)', floor: '2F', door: {x: 445, y: 570}, waypoint: {x: 445, y: 570} },
     '2F_OBGY':     { name: '산부인과', floor: '2F', door: {x: 160, y: 375}, waypoint: {x: 445, y: 395}, branchPoint: {x: 160, y: 395} },
     '2F_PED':      { name: '소아청소년과', floor: '2F', door: {x: 195, y: 420}, waypoint: {x: 445, y: 395}, branchPoint: {x: 195, y: 395} },
     '2F_INJ':      { name: '주사실', floor: '2F', door: {x: 275, y: 575}, waypoint: {x: 445, y: 575} },
@@ -845,7 +851,8 @@
     stops: ['2F_INJ', '1F_BLD', '1F_RAD'],
     stairPref: 'AUTO',
     activeStepIndex: 0,
-    subPhase: 'TO_STAIR'
+    subPhase: 'TO_STAIR',
+    exitStage: 0 // 0: 일반 검사중, 1: 맞춤수납 안내, 2: 층간이동(필요시), 3: 정문귀가 안내, 4: 완전귀가완료
   };
 
   let activeFloorView = '1F';
@@ -869,6 +876,7 @@
       if (stopsArr.length > 0) currentPatientData.stops = stopsArr;
     }
     currentPatientData.activeStepIndex = 0;
+    currentPatientData.exitStage = 0;
     if (params.has('stair')) currentPatientData.stairPref = params.get('stair');
   }
 
@@ -903,6 +911,7 @@
     currentPatientData.startLoc = newStart;
     currentPatientData.currentLoc = newStart;
     currentPatientData.activeStepIndex = 0;
+    currentPatientData.exitStage = 0;
     currentPatientData.subPhase = 'TO_STAIR';
     const dep = DEPARTMENTS[newStart];
     if (dep) activeFloorView = dep.floor;
@@ -971,6 +980,7 @@
     currentPatientData.activeStepIndex = 0;
     currentPatientData.currentLoc = currentPatientData.startLoc;
     currentPatientData.subPhase = 'TO_STAIR';
+    currentPatientData.exitStage = 0;
 
     const startDep = DEPARTMENTS[currentPatientData.startLoc];
     if (startDep) activeFloorView = startDep.floor;
@@ -1102,7 +1112,7 @@
 
     const deptName = DEPARTMENTS[selectedDept] ? DEPARTMENTS[selectedDept].name : selectedDept;
 
-    if (targetKey === selectedDept) {
+    if (targetKey === selectedDept && currentPatientData.exitStage === 0) {
       container.innerHTML = `
         <div class="patient-queue-card">
           <div class="queue-info">
@@ -1125,20 +1135,33 @@
   }
 
   function nurseCompleteCare() {
-    if (currentPatientData.activeStepIndex < currentPatientData.stops.length) {
-      currentPatientData.currentLoc = currentPatientData.stops[currentPatientData.activeStepIndex];
-      currentPatientData.activeStepIndex++;
-      currentPatientData.subPhase = 'TO_STAIR';
+    if (currentPatientData.exitStage === 0) {
+      if (currentPatientData.activeStepIndex < currentPatientData.stops.length - 1) {
+        currentPatientData.currentLoc = currentPatientData.stops[currentPatientData.activeStepIndex];
+        currentPatientData.activeStepIndex++;
+        currentPatientData.subPhase = 'TO_STAIR';
 
-      const curDep = DEPARTMENTS[currentPatientData.currentLoc];
-      if (curDep) activeFloorView = curDep.floor;
+        const curDep = DEPARTMENTS[currentPatientData.currentLoc];
+        if (curDep) activeFloorView = curDep.floor;
 
-      renderAll();
-      updateConsoleView();
-      generateSmartQR();
-      speakMessage(`${currentPatientData.name}님의 검사가 완료되었습니다. 다음 목적지로 안내합니다.`);
+        renderAll();
+        updateConsoleView();
+        generateSmartQR();
+        speakMessage(`${currentPatientData.name}님의 검사가 완료되었습니다. 다음 목적지로 안내합니다.`);
+      } else {
+        // 모든 검사 완료 -> 수납/귀가 오케스트레이션 개시
+        currentPatientData.currentLoc = currentPatientData.stops[currentPatientData.activeStepIndex];
+        currentPatientData.exitStage = 1;
+        const lastDep = DEPARTMENTS[currentPatientData.currentLoc];
+        if (lastDep) activeFloorView = lastDep.floor;
+
+        renderAll();
+        updateConsoleView();
+        generateSmartQR();
+        speakMessage("모든 진료와 검사가 완료되었습니다. 귀가를 위해 가까운 수납처로 안내합니다.");
+      }
     } else {
-      alert('모든 일정이 이미 완료되었습니다.');
+      alert('모든 진료 일정이 완료되어 현재 수납 및 정문 귀가 안내 중입니다.');
     }
   }
 
@@ -1201,7 +1224,7 @@
     drawHospitalMap();
   }
 
-  // [핵심 업그레이드] 총 보행 거리(맨해튼 복도 거리) 실시간 계산 기반 최단 경로 계단 자동 선택
+  // [핵심] 총 보행 거리(맨해튼 복도 거리) 실시간 계산 기반 최단 경로 계단 자동 선택
   function resolveOptimalStair(curDep, targetDep) {
     if (currentPatientData.stairPref === 'UPPER') return 'UPPER';
     if (currentPatientData.stairPref === 'LOWER') return 'LOWER';
@@ -1215,18 +1238,16 @@
     const stairUpTar = targetDep.floor === '1F' ? DEPARTMENTS['1F_STAIR_UP'] : DEPARTMENTS['2F_STAIR_UP'];
     const stairDnTar = targetDep.floor === '1F' ? DEPARTMENTS['1F_STAIR_DN'] : DEPARTMENTS['2F_STAIR_DN'];
 
-    // 상단계단 경유 시: [출발지 -> 상단계단] + [상단계단 -> 목적지] 보행 거리 합산
     const distUp = (Math.abs(curDoor.y - stairUpCur.door.y) + Math.abs(curDoor.x - stairUpCur.door.x)) +
                    (Math.abs(tarDoor.y - stairUpTar.door.y) + Math.abs(tarDoor.x - stairUpTar.door.x));
 
-    // 하단계단 경유 시: [출발지 -> 하단계단] + [하단계단 -> 목적지] 보행 거리 합산
     const distDn = (Math.abs(curDoor.y - stairDnCur.door.y) + Math.abs(curDoor.x - stairDnCur.door.x)) +
                    (Math.abs(tarDoor.y - stairDnTar.door.y) + Math.abs(tarDoor.x - stairDnTar.door.x));
 
     return distUp <= distDn ? 'UPPER' : 'LOWER';
   }
 
-  // [절대 보존] 도면 렌더링 엔진 (큰 핀 마커 제거, 자그마한 우측 하단 배지로 대체)
+  // [절대 보존] 도면 렌더링 엔진 (수납처 전용 배지 강조 추가)
   function drawHospitalMap() {
     if (!ctx) return;
     const w = canvas.width;
@@ -1318,16 +1339,75 @@
       ctx.restore();
     });
 
-    // 4. 복도 전용 내비게이션 화살표 오버레이
+    // 4. [신설] 수납처 위치 시각적 표기 (해당 층 표시)
+    drawCashierLocationBadge(scaleX, scaleY);
+
+    // 5. 복도 전용 내비게이션 화살표 오버레이
     drawOverlayNavigation(w, h, scaleX, scaleY);
   }
 
-  // [절대 보존] 복도 중심선만을 따라 꺾여 이동하는 순수 복도 라우팅 엔진
+  // 수납처 위치 표기 (2층 하단계단 앞, 1층 진료협력센터 좌측)
+  function drawCashierLocationBadge(scaleX, scaleY) {
+    ctx.save();
+    if (activeFloorView === '2F') {
+      // 2층 하단계단 앞 맞은편 수납기 (x: 445, y: 570)
+      const px = 445 * scaleX;
+      const py = 570 * scaleY;
+      ctx.fillStyle = '#059669';
+      ctx.strokeStyle = '#FFFFFF';
+      ctx.lineWidth = 2.5;
+      ctx.beginPath();
+      ctx.arc(px, py, 14, 0, Math.PI * 2);
+      ctx.fill();
+      ctx.stroke();
+      ctx.fillStyle = '#FFFFFF';
+      ctx.font = 'bold 11px Pretendard, sans-serif';
+      ctx.textAlign = 'center';
+      ctx.textBaseline = 'middle';
+      ctx.fillText('수납', px, py);
+    } else if (activeFloorView === '1F') {
+      // 1층 진료협력센터 좌측 수납창구 (x: 545, y: 665)
+      const px = 545 * scaleX;
+      const py = 665 * scaleY;
+      ctx.fillStyle = '#059669';
+      ctx.strokeStyle = '#FFFFFF';
+      ctx.lineWidth = 2.5;
+      ctx.beginPath();
+      ctx.arc(px, py, 14, 0, Math.PI * 2);
+      ctx.fill();
+      ctx.stroke();
+      ctx.fillStyle = '#FFFFFF';
+      ctx.font = 'bold 11px Pretendard, sans-serif';
+      ctx.textAlign = 'center';
+      ctx.textBaseline = 'middle';
+      ctx.fillText('수납', px, py);
+    }
+    ctx.restore();
+  }
+
+  // [절대 보존 및 귀가 오케스트레이션 연동] 복도 중심선만을 따라 꺾여 이동하는 순수 복도 라우팅 엔진
   function drawOverlayNavigation(w, h, scaleX, scaleY) {
     const curDep = DEPARTMENTS[currentPatientData.currentLoc];
-    const targetKey = currentPatientData.stops[currentPatientData.activeStepIndex];
-    const targetDep = DEPARTMENTS[targetKey];
-    if (!curDep || !targetDep) return;
+    if (!curDep) return;
+
+    let targetDep = null;
+
+    // 귀가 단계(exitStage)에 따른 목적지 결정
+    if (currentPatientData.exitStage === 0) {
+      const targetKey = currentPatientData.stops[currentPatientData.activeStepIndex];
+      targetDep = DEPARTMENTS[targetKey];
+    } else if (currentPatientData.exitStage === 1) {
+      // 1단계: 현재 층의 수납처로 이동 (2층이면 2F_PAY, 1층이면 1F_PAY)
+      targetDep = curDep.floor === '2F' ? DEPARTMENTS['2F_PAY'] : DEPARTMENTS['1F_PAY'];
+    } else if (currentPatientData.exitStage === 2) {
+      // 2단계: 2층 수납 후 1층 하단계단 출구로 내려감
+      targetDep = DEPARTMENTS['1F_REG'];
+    } else if (currentPatientData.exitStage === 3) {
+      // 3단계: 정문출입구로 최종 귀가
+      targetDep = DEPARTMENTS['1F_REG'];
+    }
+
+    if (!targetDep) return;
 
     const optStairType = resolveOptimalStair(curDep, targetDep);
     const is1F = (activeFloorView === '1F');
@@ -1341,7 +1421,7 @@
       y: pt.y * scaleY
     });
 
-    const VIBRANT_COLOR = '#EA580C';
+    const VIBRANT_COLOR = currentPatientData.exitStage > 0 ? '#059669' : '#EA580C';
 
     const renderPath = (pts) => {
       if (pts.length < 2) return;
@@ -1449,9 +1529,8 @@
     const pNameEl = document.getElementById('viewPatientName');
     if (pNameEl) pNameEl.innerText = currentPatientData.name;
     const curDep = DEPARTMENTS[currentPatientData.currentLoc];
-    const targetKey = currentPatientData.stops[currentPatientData.activeStepIndex];
-    const targetDep = DEPARTMENTS[targetKey];
 
+    // 스텝 바 렌더링
     const stepBar = document.getElementById('viewStepBar');
     if (stepBar) {
       stepBar.innerHTML = '';
@@ -1459,45 +1538,91 @@
         const dep = DEPARTMENTS[sKey];
         const chip = document.createElement('div');
         chip.className = 'step-chip';
-        if (idx < currentPatientData.activeStepIndex) chip.classList.add('done');
-        if (idx === currentPatientData.activeStepIndex) chip.classList.add('active');
+        if (currentPatientData.exitStage > 0 || idx < currentPatientData.activeStepIndex) chip.classList.add('done');
+        if (currentPatientData.exitStage === 0 && idx === currentPatientData.activeStepIndex) chip.classList.add('active');
         chip.innerText = `${idx + 1}. ${dep ? dep.name : sKey}`;
         stepBar.appendChild(chip);
       });
+
+      // 수납 및 정문 귀가 스텝 칩 추가
+      const payChip = document.createElement('div');
+      payChip.className = 'step-chip exit-step';
+      if (currentPatientData.exitStage === 1) payChip.classList.add('active');
+      if (currentPatientData.exitStage > 1) payChip.classList.add('done');
+      payChip.innerText = `수납창구`;
+      stepBar.appendChild(payChip);
+
+      const exitChip = document.createElement('div');
+      exitChip.className = 'step-chip exit-step';
+      if (currentPatientData.exitStage >= 2 && currentPatientData.exitStage < 4) exitChip.classList.add('active');
+      if (currentPatientData.exitStage === 4) exitChip.classList.add('done');
+      exitChip.innerText = `정문출입구(귀가)`;
+      stepBar.appendChild(exitChip);
+    }
+
+    // [귀가 오케스트레이션 단계별 안내문 제어]
+    if (currentPatientData.exitStage === 0) {
+      // 일반 검사 진행 중
+      const targetKey = currentPatientData.stops[currentPatientData.activeStepIndex];
+      const targetDep = DEPARTMENTS[targetKey];
+
+      if (targetDep && curDep) {
+        const optStair = resolveOptimalStair(curDep, targetDep) === 'UPPER' ? '상단 계단' : '하단 계단';
+
+        if (curDep.floor === targetDep.floor) {
+          document.getElementById('viewTargetDesc').innerText = `${currentPatientData.activeStepIndex + 1}. ${targetDep.name} 이동`;
+          document.getElementById('viewCurrentLocName').innerText = `${curDep.floor} ${curDep.name}`;
+          document.getElementById('voiceMessage').innerText = `복도를 따라 ${targetDep.name}(으)로 직진하세요.`;
+        } else {
+          if (currentPatientData.subPhase === 'TO_STAIR') {
+            document.getElementById('viewTargetDesc').innerText = `${currentPatientData.activeStepIndex + 1}. [${optStair}]을(를) 통해 ${targetDep.floor} 이동`;
+            document.getElementById('viewCurrentLocName').innerText = `${curDep.floor} ${curDep.name}`;
+            document.getElementById('voiceMessage').innerText = `복도를 따라 [${optStair}]을(를) 이용하여 ${targetDep.floor}으로 이동하세요.`;
+          } else {
+            document.getElementById('viewTargetDesc').innerText = `${currentPatientData.activeStepIndex + 1}. ${targetDep.name} 이동`;
+            document.getElementById('viewCurrentLocName').innerText = `${targetDep.floor} ${optStair} 출구`;
+            document.getElementById('voiceMessage').innerText = `계단에서 나와 복도를 따라 ${targetDep.name}(으)로 이동하세요.`;
+          }
+        }
+      }
+    } else if (currentPatientData.exitStage === 1) {
+      // 수납처 안내 단계
+      const is2F = (curDep.floor === '2F');
+      if (is2F) {
+        document.getElementById('viewTargetDesc').innerText = `💳 2층 하단계단 앞 수납기로 이동`;
+        document.getElementById('viewCurrentLocName').innerText = `2F ${curDep.name}`;
+        document.getElementById('voiceMessage').innerText = `모든 검사가 완료되었습니다. 2층 하단계단 앞 수납기에서 진료비를 정산해 주세요.`;
+      } else {
+        document.getElementById('viewTargetDesc').innerText = `💳 1층 수납창구(진료협력센터 옆) 이동`;
+        document.getElementById('viewCurrentLocName').innerText = `1F ${curDep.name}`;
+        document.getElementById('voiceMessage').innerText = `모든 검사가 완료되었습니다. 진료협력센터 옆 1층 수납창구에서 수납을 진행해 주세요.`;
+      }
+    } else if (currentPatientData.exitStage === 2) {
+      // 2층에서 수납 완료 후 1층 하단계단 경유 정문 귀가
+      document.getElementById('viewTargetDesc').innerText = `🚪 [하단계단]을 통해 1층 정문으로 이동`;
+      document.getElementById('viewCurrentLocName').innerText = `2F 수납완료`;
+      document.getElementById('voiceMessage').innerText = `수납이 완료되었습니다. 하단계단을 이용하여 1층으로 내려가신 후 정문출입구로 귀가하세요.`;
+    } else if (currentPatientData.exitStage === 3) {
+      // 1층 정문출입구 직진 귀가
+      document.getElementById('viewTargetDesc').innerText = `🚪 1층 정문출입구로 귀가`;
+      document.getElementById('viewCurrentLocName').innerText = `1F 복도`;
+      document.getElementById('voiceMessage').innerText = `수납이 완료되었습니다. 복도를 따라 1층 정문출입구로 귀가하세요. 오늘 진료 받으시느라 고생하셨습니다.`;
+    } else if (currentPatientData.exitStage === 4) {
+      document.getElementById('viewTargetDesc').innerText = `🎉 귀가 완료 (정문출입구 도착)`;
+      document.getElementById('viewCurrentLocName').innerText = `1F 정문출입구`;
+      document.getElementById('voiceMessage').innerText = `부천성모병원 진료 일정이 모두 완료되었습니다. 안녕히 가십시오.`;
     }
 
     // 도면 우측 하단 자그마한 플로팅 배지 업데이트
     const floatingLocText = document.getElementById('mapFloatingLocText');
     if (floatingLocText && curDep) {
-      if (curDep.floor !== targetDep?.floor && currentPatientData.subPhase === 'TO_DEPT') {
-        const optStair = resolveOptimalStair(curDep, targetDep) === 'UPPER' ? '상단계단' : '하단계단';
-        floatingLocText.innerText = `${targetDep.floor} ${optStair} 출구`;
+      if (currentPatientData.exitStage >= 3) {
+        floatingLocText.innerText = `1F 정문출입구 방향`;
+      } else if (currentPatientData.exitStage === 1) {
+        floatingLocText.innerText = `${curDep.floor} 수납처 이동`;
       } else {
         floatingLocText.innerText = `${curDep.floor} ${curDep.name} (현재)`;
       }
-    }
-
-    if (targetDep && curDep) {
-      const optStair = resolveOptimalStair(curDep, targetDep) === 'UPPER' ? '상단 계단' : '하단 계단';
-
-      if (curDep.floor === targetDep.floor) {
-        document.getElementById('viewTargetDesc').innerText = `${currentPatientData.activeStepIndex + 1}. ${targetDep.name} 이동`;
-        document.getElementById('viewCurrentLocName').innerText = `${curDep.floor} ${curDep.name}`;
-        document.getElementById('voiceMessage').innerText = `복도를 따라 ${targetDep.name}(으)로 직진하세요.`;
-      } else {
-        if (currentPatientData.subPhase === 'TO_STAIR') {
-          document.getElementById('viewTargetDesc').innerText = `${currentPatientData.activeStepIndex + 1}. [${optStair}]을(를) 통해 ${targetDep.floor} 이동`;
-          document.getElementById('viewCurrentLocName').innerText = `${curDep.floor} ${curDep.name}`;
-          document.getElementById('voiceMessage').innerText = `복도를 따라 [${optStair}]을(를) 이용하여 ${targetDep.floor}으로 이동하세요.`;
-        } else {
-          document.getElementById('viewTargetDesc').innerText = `${currentPatientData.activeStepIndex + 1}. ${targetDep.name} 이동`;
-          document.getElementById('viewCurrentLocName').innerText = `${targetDep.floor} ${optStair} 출구`;
-          document.getElementById('voiceMessage').innerText = `계단에서 나와 복도를 따라 ${targetDep.name}(으)로 이동하세요.`;
-        }
-      }
-    } else {
-      document.getElementById('viewTargetDesc').innerText = '🎉 모든 진료 일정이 완료되었습니다.';
-      document.getElementById('voiceMessage').innerText = '수납처 방문 후 안전하게 귀가하세요. 수고하셨습니다.';
     }
 
     const t1 = document.getElementById('tab1F');
@@ -1509,36 +1634,96 @@
 
   function simulateCheckInNext() {
     const curDep = DEPARTMENTS[currentPatientData.currentLoc];
-    const targetKey = currentPatientData.stops[currentPatientData.activeStepIndex];
-    const targetDep = DEPARTMENTS[targetKey];
 
-    if (!targetDep) {
-      alert('모든 일정이 이미 완료되었습니다.');
+    // 일반 검사 스텝 진행 중
+    if (currentPatientData.exitStage === 0) {
+      const targetKey = currentPatientData.stops[currentPatientData.activeStepIndex];
+      const targetDep = DEPARTMENTS[targetKey];
+
+      if (curDep.floor !== targetDep.floor && currentPatientData.subPhase === 'TO_STAIR') {
+        currentPatientData.subPhase = 'TO_DEPT';
+        activeFloorView = targetDep.floor;
+        renderAll();
+        speakCurrentGuide();
+        return;
+      }
+
+      // 해당 검사실 도착 처리
+      currentPatientData.currentLoc = targetKey;
+      if (currentPatientData.activeStepIndex < currentPatientData.stops.length - 1) {
+        currentPatientData.activeStepIndex++;
+        currentPatientData.subPhase = 'TO_STAIR';
+        const newCur = DEPARTMENTS[currentPatientData.currentLoc];
+        if (newCur) activeFloorView = newCur.floor;
+      } else {
+        // 모든 검사 완료 -> 수납 안내 단계로 진입
+        currentPatientData.exitStage = 1;
+      }
+
+      renderAll();
+      updateConsoleView();
+      generateSmartQR();
+      speakCurrentGuide();
       return;
     }
 
-    if (curDep.floor !== targetDep.floor && currentPatientData.subPhase === 'TO_STAIR') {
-      currentPatientData.subPhase = 'TO_DEPT';
-      activeFloorView = targetDep.floor;
+    // 귀가 단계(exitStage) 진행
+    if (currentPatientData.exitStage === 1) {
+      // 수납처 도착 -> 정문 귀가 단계로 전환
+      if (curDep.floor === '2F') {
+        currentPatientData.currentLoc = '2F_PAY';
+        currentPatientData.exitStage = 2; // 2층 하단계단을 통해 1층으로 내려감
+        currentPatientData.subPhase = 'TO_STAIR';
+      } else {
+        currentPatientData.currentLoc = '1F_PAY';
+        currentPatientData.exitStage = 3; // 1층 수납 후 정문으로 직진
+        activeFloorView = '1F';
+      }
       renderAll();
       speakCurrentGuide();
       return;
     }
 
-    currentPatientData.currentLoc = targetKey;
-    currentPatientData.activeStepIndex++;
-    currentPatientData.subPhase = 'TO_STAIR';
+    if (currentPatientData.exitStage === 2) {
+      // 2층에서 하단계단 타고 1층 도착 -> 정문 직진 단계
+      currentPatientData.currentLoc = '1F_STAIR_DN';
+      currentPatientData.exitStage = 3;
+      activeFloorView = '1F';
+      renderAll();
+      speakCurrentGuide();
+      return;
+    }
 
-    const newCur = DEPARTMENTS[currentPatientData.currentLoc];
-    if (newCur) activeFloorView = newCur.floor;
+    if (currentPatientData.exitStage === 3) {
+      // 1층 정문 도착
+      currentPatientData.currentLoc = '1F_REG';
+      currentPatientData.exitStage = 4;
+      activeFloorView = '1F';
+      renderAll();
+      speakCurrentGuide();
+      return;
+    }
 
-    renderAll();
-    updateConsoleView();
-    generateSmartQR();
-    speakCurrentGuide();
+    if (currentPatientData.exitStage === 4) {
+      alert('정문출입구에 도착하여 모든 안내가 완료되었습니다. 안녕히 가십시오!');
+    }
   }
 
   function handlePatientStepBack() {
+    if (currentPatientData.exitStage > 0) {
+      currentPatientData.exitStage--;
+      if (currentPatientData.exitStage === 0) {
+        currentPatientData.currentLoc = currentPatientData.stops[currentPatientData.stops.length - 1];
+      } else if (currentPatientData.exitStage === 1) {
+        currentPatientData.currentLoc = currentPatientData.stops[currentPatientData.stops.length - 1];
+      }
+      const backDep = DEPARTMENTS[currentPatientData.currentLoc];
+      if (backDep) activeFloorView = backDep.floor;
+      renderAll();
+      speakCurrentGuide();
+      return;
+    }
+
     if (currentPatientData.subPhase === 'TO_DEPT') {
       currentPatientData.subPhase = 'TO_STAIR';
       const curDep = DEPARTMENTS[currentPatientData.currentLoc];
