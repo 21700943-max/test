@@ -3,7 +3,7 @@
 <head>
   <meta charset="UTF-8">
   <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no">
-  <title>부천성모 스마트 스텝 (Smart-Step) V39</title>
+  <title>부천성모 스마트 스텝 (Smart-Step) V40</title>
   <script src="https://cdnjs.cloudflare.com/ajax/libs/qrcodejs/1.0.0/qrcode.min.js"></script>
   <style>
     :root {
@@ -113,7 +113,61 @@
     .btn-prev:hover { background: #E2E8F0; color: var(--text-dark); }
     .btn-next { background: #EFF6FF; border-color: #93C5FD; color: var(--primary); flex: 1.4; }
     .btn-next:hover { background: #DBEAFE; }
-    .btn-call { background: #FEE2E2; border-color: #FCA5A5; color: #B91C1C; flex: 0.8; }
+    .btn-faq { background: #F8FAFC; border-color: #CBD5E1; color: var(--primary); flex: 0.85; display: flex; align-items: center; justify-content: center; gap: 4px; }
+    .btn-faq:hover { background: #EFF6FF; border-color: var(--primary); }
+
+    /* [FAQ 팝업 모달 스타일] */
+    .faq-modal-overlay {
+      display: none;
+      position: fixed;
+      top: 0; left: 0; width: 100vw; height: 100vh;
+      background: rgba(15, 23, 42, 0.65);
+      backdrop-filter: blur(4px);
+      z-index: 9999;
+      justify-content: center;
+      align-items: center;
+      padding: 16px;
+    }
+    .faq-modal-overlay.active { display: flex; }
+    .faq-modal-card {
+      background: #FFFFFF;
+      width: 100%;
+      max-width: 440px;
+      max-height: 82vh;
+      border-radius: 20px;
+      display: flex;
+      flex-direction: column;
+      box-shadow: 0 25px 50px -12px rgba(0, 0, 0, 0.25);
+      animation: slideDown 0.25s ease;
+      overflow: hidden;
+    }
+    .faq-modal-header {
+      padding: 16px 20px;
+      background: var(--primary);
+      color: #FFFFFF;
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+    }
+    .faq-modal-title { font-size: 16px; font-weight: 800; display: flex; align-items: center; gap: 6px; }
+    .btn-close-faq { background: rgba(255,255,255,0.2); border: none; color: #FFFFFF; width: 28px; height: 28px; border-radius: 50%; cursor: pointer; font-size: 14px; font-weight: bold; }
+    .btn-close-faq:hover { background: rgba(255,255,255,0.35); }
+    .faq-modal-body {
+      padding: 16px;
+      overflow-y: auto;
+      display: flex;
+      flex-direction: column;
+      gap: 10px;
+    }
+    .faq-item {
+      background: #F8FAFC;
+      border: 1px solid #E2E8F0;
+      border-radius: 12px;
+      padding: 12px;
+    }
+    .faq-q { font-size: 13px; font-weight: 800; color: var(--primary); display: flex; align-items: flex-start; gap: 6px; line-height: 1.35; }
+    .faq-a { font-size: 12px; color: #334155; margin-top: 6px; line-height: 1.45; padding-left: 18px; border-top: 1px dashed #CBD5E1; padding-top: 6px; }
+    .faq-tel-badge { display: inline-block; background: #EFF6FF; color: var(--primary); padding: 2px 6px; border-radius: 4px; font-weight: 800; font-size: 11px; margin-top: 4px; }
 
     @keyframes slideDown { from { opacity: 0; transform: translateY(-8px); } to { opacity: 1; transform: translateY(0); } }
 
@@ -159,7 +213,7 @@
           <span>🏥 부천성모 스마트 관제센터</span>
         </div>
         <div class="build-timestamp" id="dynamicBuildTimestamp">
-          <span>⚡ 실시간 빌드: V39 (QR스캔시환자전용모드/도면완전보존)</span>
+          <span>⚡ 실시간 빌드: V40 (부천성모 외래FAQ탑재/도면완전보존)</span>
         </div>
       </div>
       <span class="badge">외래 지능형 오케스트레이션</span>
@@ -291,14 +345,73 @@
       <span id="voiceMessage">복도를 따라 이동하세요.</span>
     </div>
 
-    <!-- 환자 컨트롤러 -->
+    <!-- 환자 컨트롤러 (호출 -> FAQ 개편) -->
     <div class="patient-control-bar">
       <button class="btn-ctrl btn-prev" onclick="handlePatientStepBack()">◀ 이전 복귀</button>
       <button class="btn-ctrl btn-next" onclick="simulateCheckInNext()">🚩 다음 단계 (계단/도착)</button>
-      <button class="btn-ctrl btn-call" onclick="alert('가장 가까운 간호스테이션으로 호출 신호가 전송되었습니다.')">📞 호출</button>
+      <button class="btn-ctrl btn-faq" onclick="openFaqModal()">❓ FAQ</button>
     </div>
   </div>
 
+</div>
+
+<!-- [FAQ 모달 팝업: 가톨릭대학교 부천성모병원 외래 이용 안내] -->
+<div class="faq-modal-overlay" id="faqModalOverlay" onclick="closeFaqModal(event)">
+  <div class="faq-modal-card" onclick="event.stopPropagation()">
+    <div class="faq-modal-header">
+      <div class="faq-modal-title">
+        <span>🏥 부천성모병원 외래 이용 FAQ</span>
+      </div>
+      <button type="button" class="btn-close-faq" onclick="closeFaqModal()">✕</button>
+    </div>
+    <div class="faq-modal-body">
+
+      <div class="faq-item">
+        <div class="faq-q"><span>Q.</span> 진료의뢰서가 꼭 있어야 보험 혜택을 받을 수 있나요?</div>
+        <div class="faq-a">
+          부천성모병원은 상급종합병원으로, 첫 진료 시 병·의원에서 발급한 요양급여의뢰서(진료의뢰서)나 건강검진 결과를 지참하셔야 건강보험 혜택이 적용됩니다. 의료급여 환자는 전액본인부담이 발생할 수 있으니 필히 지참바랍니다.
+        </div>
+      </div>
+
+      <div class="faq-item">
+        <div class="faq-q"><span>Q.</span> 1층 채혈실 운영시간 및 채혈 전 주의사항은?</div>
+        <div class="faq-a">
+          채혈실은 <b>평일 오전 6시 30분 ~ 오후 5시 30분</b>, <b>토요일 오전 7시 30분 ~ 낮 12시 30분</b> 운영합니다(공휴일 휴무). 혈당 및 지질 검사 처방 환자는 8시간 이상 공복 상태를 유지해주셔야 합니다.
+        </div>
+      </div>
+
+      <div class="faq-item">
+        <div class="faq-q"><span>Q.</span> 외래 진료 후 주차 요금 감면(무료) 등록은 어떻게 하나요?</div>
+        <div class="faq-a">
+          외래 진료 및 검사 환자는 <b>당일 4시간 무료 주차</b>가 적용됩니다. 각 층 무인주차정산기(성모관 1층, 지하 1층 등)나 정산소에 진료 영수증 바코드를 스캔하시면 자동 정산됩니다.<br>
+          <span class="faq-tel-badge">주차문의: 032-340-2630</span>
+        </div>
+      </div>
+
+      <div class="faq-item">
+        <div class="faq-q"><span>Q.</span> 처방전 발행 및 원외 약국 이용은 어떻게 하나요?</div>
+        <div class="faq-a">
+          진료 후 수납창구 또는 무인수납기에서 수납을 완료하시면 처방전이 출력됩니다. 정문출입구 앞 외부 문전 약국에 제출하시면 복약 지도를 받으실 수 있습니다.
+        </div>
+      </div>
+
+      <div class="faq-item">
+        <div class="faq-q"><span>Q.</span> 진단서 및 의무기록사본 등 증명서 발급 창구는 어디인가요?</div>
+        <div class="faq-a">
+          성모관 1층 <b>통합증명서 창구(15~18번 창구)</b>에서 신분증 및 가족관계증명서 확인 후 발급 가능합니다. (의료법에 따라 신분증 미지참 시 대리 발급이 제한됩니다)
+        </div>
+      </div>
+
+      <div class="faq-item">
+        <div class="faq-q"><span>Q.</span> 길을 잃거나 도움이 필요한 경우 어디로 가야 하나요?</div>
+        <div class="faq-a">
+          가장 가까운 복도 간호스테이션이나 1층 정문 안내데스크를 방문하시면 자원봉사자 및 안내 직원의 맞춤형 동행 안내를 받으실 수 있습니다.<br>
+          <span class="faq-tel-badge">대표안내: 1577-0675</span>
+        </div>
+      </div>
+
+    </div>
+  </div>
 </div>
 
 <script>
@@ -308,8 +421,18 @@
     const dateStr = `${now.getFullYear()}.${pad(now.getMonth() + 1)}.${pad(now.getDate())} ${pad(now.getHours())}:${pad(now.getMinutes())}:${pad(now.getSeconds())}`;
     const el = document.getElementById('dynamicBuildTimestamp');
     if (el) {
-      el.innerHTML = `<span>⚡ 실시간 빌드: V39 (${dateStr} KST QR환자전용모드/도면보존)</span>`;
+      el.innerHTML = `<span>⚡ 실시간 빌드: V40 (${dateStr} KST 부천성모 외래FAQ/도면완전보존)</span>`;
     }
+  }
+
+  function openFaqModal() {
+    const modal = document.getElementById('faqModalOverlay');
+    if (modal) modal.classList.add('active');
+  }
+
+  function closeFaqModal(e) {
+    const modal = document.getElementById('faqModalOverlay');
+    if (modal) modal.classList.remove('active');
   }
 
   const WAIT_TIMES = {
@@ -462,7 +585,7 @@
 
   function parseUrlParams() {
     const params = new URLSearchParams(window.location.search);
-    
+
     // [핵심] QR 스캔 접속 판별: mode=p 또는 모바일 환경 감지 시 환자 전용 뷰 활성화
     if (params.get('mode') === 'p') {
       isPatientOnlyMode = true;
@@ -572,7 +695,7 @@
     });
   }
 
-  // 동선 설정(방문 부서 추가/삭제/변경 등)이 발생했을 때 호출: 항상 시작점으로 복귀
+  // 동선 설정이 발생했을 때 호출: 항상 시작점으로 복귀
   function onRouteConfigChanged() {
     currentPatientData.activeStepIndex = 0;
     currentPatientData.currentLoc = currentPatientData.startLoc;
@@ -618,7 +741,7 @@
     if (!banner) return;
     if (currentPatientData.stops.length >= 2) {
       const stop1 = currentPatientData.stops[0];
-      const stop2 = currentPatientData.stops[1];
+      const stop2 = currentPatientData.stops;
       const wait1 = WAIT_TIMES[stop1] || 10;
       const wait2 = WAIT_TIMES[stop2] || 10;
 
@@ -642,8 +765,8 @@
   function applySmartSwap() {
     if (currentPatientData.stops.length >= 2) {
       const temp = currentPatientData.stops[0];
-      currentPatientData.stops[0] = currentPatientData.stops[1];
-      currentPatientData.stops[1] = temp;
+      currentPatientData.stops[0] = currentPatientData.stops;
+      currentPatientData.stops = temp;
 
       initStopsUI();
       onRouteConfigChanged();
@@ -716,14 +839,13 @@
     }
   }
 
-  // [핵심] QR 코드는 언제나 최초 시작점(step=0) + 환자단독모드(mode=p)로 생성하여 폰 화면에 오직 지도만 표시
+  // QR 코드는 언제나 최초 시작점(step=0) + 환자단독모드(mode=p)로 생성하여 폰 화면에 오직 지도만 표시
   function generateSmartQR() {
     const qrcodeDiv = document.getElementById('qrcode');
     if (!qrcodeDiv) return;
     qrcodeDiv.innerHTML = '';
 
     const baseUri = window.location.origin + window.location.pathname;
-    // mode=p 파라미터를 추가하여 폰 스캔 시 환자 전용 뷰어만 노출
     const targetUrl = `${baseUri}?mode=p&p=${encodeURIComponent(currentPatientData.name)}&start=${currentPatientData.startLoc}&stops=${currentPatientData.stops.join(',')}&step=0&stair=${currentPatientData.stairPref}`;
 
     new QRCode(qrcodeDiv, {
@@ -793,10 +915,10 @@
       ctx.lineWidth = 3;
       ctx.beginPath();
       const first = geo.corridorPolygon[0];
-      ctx.moveTo(first[0] * scaleX, first[1] * scaleY);
+      ctx.moveTo(first[0] * scaleX, first * scaleY);
       for (let i = 1; i < geo.corridorPolygon.length; i++) {
         const pt = geo.corridorPolygon[i];
-        ctx.lineTo(pt[0] * scaleX, pt[1] * scaleY);
+        ctx.lineTo(pt[0] * scaleX, pt * scaleY);
       }
       ctx.closePath();
       ctx.fill();
@@ -914,7 +1036,7 @@
       ctx.strokeStyle = '#0F172A';
       ctx.lineCap = 'round';
       ctx.lineJoin = 'round';
-      ctx.setLineDash([14, 8]);
+      ctx.setLineDash();
       ctx.beginPath();
       ctx.moveTo(pts[0].x, pts[0].y);
       for (let i = 1; i < pts.length; i++) ctx.lineTo(pts[i].x, pts[i].y);
