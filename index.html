@@ -3,7 +3,7 @@
 <head>
   <meta charset="UTF-8">
   <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no">
-  <title>부천성모 스마트 스텝 (Smart-Step) V34</title>
+  <title>부천성모 스마트 스텝 (Smart-Step) V35</title>
   <script src="https://cdnjs.cloudflare.com/ajax/libs/qrcodejs/1.0.0/qrcode.min.js"></script>
   <style>
     :root {
@@ -136,7 +136,7 @@
           <span>🏥 부천성모 스마트 관제센터</span>
         </div>
         <div class="build-timestamp" id="dynamicBuildTimestamp">
-          <span>⚡ 실시간 빌드: V34 (2층비뇨-정형사이통로/신경과-신경외과완전충진)</span>
+          <span>⚡ 실시간 빌드: V35 (복도중심선완전밀착라우팅)</span>
         </div>
       </div>
       <span class="badge">외래 지능형 오케스트레이션</span>
@@ -284,7 +284,7 @@
     const dateStr = `${now.getFullYear()}.${pad(now.getMonth() + 1)}.${pad(now.getDate())} ${pad(now.getHours())}:${pad(now.getMinutes())}:${pad(now.getSeconds())}`;
     const el = document.getElementById('dynamicBuildTimestamp');
     if (el) {
-      el.innerHTML = `<span>⚡ 실시간 빌드: V34 (${dateStr} KST 2층비뇨-정형사이통로/신경과-신경외과완전충진)</span>`;
+      el.innerHTML = `<span>⚡ 실시간 빌드: V35 (${dateStr} KST 복도중심선완전밀착라우팅)</span>`;
     }
   }
 
@@ -307,7 +307,7 @@
     '1F_EMG': 5
   };
 
-  // 1F 및 2F 엄격한 비중첩 절대 바운딩 기하학 (1000 x 1350 좌표계)
+  // 1F 및 2F 완벽 비중첩 절대 바운딩 기하학 (1000 x 1350 좌표계) - 도면 원형 100% 보존
   const MAP_GEOMETRY = {
     '1F': {
       departments: [
@@ -333,22 +333,17 @@
       ]
     },
     '2F': {
-      // 2층 진료과 및 계단실 완전 비중첩 좌표계 (비뇨-정형 사이 및 신경과-신경외과 정합)
       departments: [
         { id: '2F_DIA', name: '당뇨병센터', box: [185, 100, 115, 145], color: '#E2E8F0', textColor: '#0F172A' },
         { id: '2F_OBGY', name: '산부인과', box: [65, 305, 95, 190], color: '#E2E8F0', textColor: '#0F172A' },
         { id: '2F_PED', name: '소아청소년과', box: [165, 420, 110, 75], color: '#E2E8F0', textColor: '#0F172A' },
         { id: '2F_INJ', name: '주사실', box: [165, 505, 110, 110], color: '#CBD5E1', textColor: '#0F172A' },
-        // 비뇨의학과 (Y: 210 ~ 305)
         { id: '2F_URO', name: '비뇨의학과', box: [660, 210, 255, 95], color: '#E2E8F0', textColor: '#0F172A' },
         { id: '2F_VAS', name: '혈관·뇌혈관센터', box: [535, 415, 115, 235], color: '#CBD5E1', textColor: '#0F172A' },
-        // 정형외과 (Y: 385 ~ 480) -> 비뇨-정형 사이 복도 공간(Y: 315 ~ 375) 완벽 확보
         { id: '2F_OS', name: '정형외과', box: [660, 385, 255, 95], color: '#E2E8F0', textColor: '#0F172A' },
         { id: '2F_PARK', name: '하늘공원', box: [660, 495, 255, 155], color: '#E2E8F0', textColor: '#0F172A' },
         { id: '2F_DENT', name: '치과', box: [85, 660, 95, 185], color: '#E2E8F0', textColor: '#0F172A' },
-        // 신경과 (Y: 660 ~ 730)
         { id: '2F_NS_N', name: '신경과', box: [190, 660, 120, 70], color: '#CBD5E1', textColor: '#0F172A' },
-        // 신경외과 (Y: 770 ~ 845) -> 신경과-신경외과 사이 복도 공간(Y: 730 ~ 770) 완벽 충진
         { id: '2F_NS_S', name: '신경외과', box: [190, 770, 120, 75], color: '#E2E8F0', textColor: '#0F172A' },
         { id: '2F_MED', name: '내과', box: [325, 770, 240, 75], color: '#1D4ED8', textColor: '#FFFFFF' },
         { id: '2F_PSY', name: '정신건강의학과', box: [575, 770, 100, 75], color: '#E2E8F0', textColor: '#0F172A' }
@@ -357,58 +352,49 @@
         { id: '2F_STAIR_UP', name: '상단계단', box: [302, 184, 48, 52] },
         { id: '2F_STAIR_DN', name: '하단계단', box: [302, 544, 48, 52] }
       ],
-      // 2층 단일 일체형 복도 폴리곤: 비뇨-정형 사이 통로 관통 및 신경과-신경외과 사이 완전 충진
       corridorPolygon: [
         [390, 170], [500, 170], [500, 315],
-        // [우측 상단] 비뇨의학과와 정형외과 사이 관통 복도 (Y: 315 ~ 375, X: 500 -> 920)
         [920, 315], [920, 375], [500, 375],
-        // 메인 복도 남하 (혈관센터 좌측 통과)
         [500, 730],
-        // [우측 하단] 내과/정신건강의학과 상단 복도
         [680, 730], [680, 770],
-        // [좌측 하단] 내과 상단 -> 신경과와 신경외과 사이 완전 충진 (Y: 730 ~ 770, X: 180 치과 앞까지)
         [180, 770], [180, 730], [320, 730], [320, 620],
-        // 주사실 진입로
         [165, 620], [165, 580], [320, 580], [320, 520],
-        // 하단계단 앞 메인 통로 복귀
         [390, 520], [390, 415],
-        // 산부인과/소아청소년과 진입로
         [160, 415], [160, 375], [390, 375],
-        // 당뇨병센터 및 상단계단 앞 통로
         [390, 280], [185, 280], [185, 245], [350, 245], [350, 170]
       ]
     }
   };
 
+  // 각 부서의 출입문(door) 및 복도 상 분기점(corridorWaypoint) 정밀 정의
   const DEPARTMENTS = {
-    '1F_RAD':      { name: '영상의학팀', floor: '1F', door: {x: 390, y: 360} },
-    '1F_STAIR_UP': { name: '상단계단', floor: '1F', door: {x: 423, y: 156} },
-    '1F_STAIR_DN': { name: '하단계단', floor: '1F', door: {x: 423, y: 516} },
-    '1F_US':       { name: '초음파실', floor: '1F', door: {x: 840, y: 157} },
-    '1F_BLD':      { name: '채혈실', floor: '1F', door: {x: 545, y: 412} },
-    '1F_EMG':      { name: '응급의료센터', floor: '1F', door: {x: 625, y: 430} },
-    '1F_REF':      { name: '진료협력센터', floor: '1F', door: {x: 625, y: 665} },
-    '1F_PHA':      { name: '약국', floor: '1F', door: {x: 280, y: 735} },
-    '1F_REG':      { name: '정문출입구', floor: '1F', door: {x: 500, y: 805} },
+    // 1층 메인 복도선: X = 500
+    '1F_RAD':      { name: '영상의학팀', floor: '1F', door: {x: 390, y: 360}, waypoint: {x: 500, y: 360} },
+    '1F_STAIR_UP': { name: '상단계단', floor: '1F', door: {x: 446, y: 156}, waypoint: {x: 500, y: 156} },
+    '1F_STAIR_DN': { name: '하단계단', floor: '1F', door: {x: 446, y: 516}, waypoint: {x: 500, y: 516} },
+    '1F_US':       { name: '초음파실', floor: '1F', door: {x: 840, y: 157}, waypoint: {x: 500, y: 157} },
+    '1F_BLD':      { name: '채혈실', floor: '1F', door: {x: 545, y: 412}, waypoint: {x: 500, y: 412} },
+    '1F_EMG':      { name: '응급의료센터', floor: '1F', door: {x: 625, y: 665}, waypoint: {x: 500, y: 665} },
+    '1F_REF':      { name: '진료협력센터', floor: '1F', door: {x: 625, y: 665}, waypoint: {x: 500, y: 665} },
+    '1F_PHA':      { name: '약국', floor: '1F', door: {x: 280, y: 735}, waypoint: {x: 500, y: 735} },
+    '1F_REG':      { name: '정문출입구', floor: '1F', door: {x: 500, y: 805}, waypoint: {x: 500, y: 805} },
 
-    '2F_DIA':      { name: '당뇨병센터', floor: '2F', door: {x: 242, y: 245} },
-    '2F_STAIR_UP': { name: '상단계단', floor: '2F', door: {x: 326, y: 210} },
-    '2F_STAIR_DN': { name: '하단계단', floor: '2F', door: {x: 326, y: 570} },
-    // 비뇨의학과: 남쪽 복도(Y: 345)로 향하는 출입문
-    '2F_URO':      { name: '비뇨의학과', floor: '2F', door: {x: 785, y: 315} },
-    '2F_OBGY':     { name: '산부인과', floor: '2F', door: {x: 160, y: 400} },
-    '2F_PED':      { name: '소아청소년과', floor: '2F', door: {x: 220, y: 420} },
-    '2F_INJ':      { name: '주사실', floor: '2F', door: {x: 220, y: 560} },
-    // 정형외과: 북쪽 복도(Y: 345)로 향하는 출입문
-    '2F_OS':       { name: '정형외과', floor: '2F', door: {x: 785, y: 385} },
-    '2F_PARK':     { name: '하늘공원', floor: '2F', door: {x: 660, y: 562} },
-    '2F_VAS':      { name: '혈관·뇌혈관센터', floor: '2F', door: {x: 535, y: 525} },
-    // 치과/신경과/신경외과: 신경과-신경외과 사이 복도(Y: 750)로 정확히 연결
-    '2F_DENT':     { name: '치과', floor: '2F', door: {x: 180, y: 750} },
-    '2F_NS_N':     { name: '신경과', floor: '2F', door: {x: 250, y: 730} },
-    '2F_NS_S':     { name: '신경외과', floor: '2F', door: {x: 250, y: 770} },
-    '2F_MED':      { name: '내과', floor: '2F', door: {x: 445, y: 770} },
-    '2F_PSY':      { name: '정신건강의학과', floor: '2F', door: {x: 625, y: 770} }
+    // 2층 메인 복도선: X = 445
+    '2F_DIA':      { name: '당뇨병센터', floor: '2F', door: {x: 242, y: 245}, waypoint: {x: 445, y: 260}, branchPoint: {x: 242, y: 260} },
+    '2F_STAIR_UP': { name: '상단계단', floor: '2F', door: {x: 350, y: 210}, waypoint: {x: 445, y: 210} },
+    '2F_STAIR_DN': { name: '하단계단', floor: '2F', door: {x: 350, y: 570}, waypoint: {x: 445, y: 570} },
+    '2F_URO':      { name: '비뇨의학과', floor: '2F', door: {x: 785, y: 315}, waypoint: {x: 445, y: 345}, branchPoint: {x: 785, y: 345} },
+    '2F_OBGY':     { name: '산부인과', floor: '2F', door: {x: 160, y: 395}, waypoint: {x: 445, y: 395} },
+    '2F_PED':      { name: '소아청소년과', floor: '2F', door: {x: 220, y: 420}, waypoint: {x: 445, y: 395}, branchPoint: {x: 220, y: 395} },
+    '2F_INJ':      { name: '주사실', floor: '2F', door: {x: 220, y: 580}, waypoint: {x: 445, y: 600}, branchPoint: {x: 220, y: 600} },
+    '2F_OS':       { name: '정형외과', floor: '2F', door: {x: 785, y: 385}, waypoint: {x: 445, y: 345}, branchPoint: {x: 785, y: 345} },
+    '2F_PARK':     { name: '하늘공원', floor: '2F', door: {x: 660, y: 562}, waypoint: {x: 445, y: 562} },
+    '2F_VAS':      { name: '혈관·뇌혈관센터', floor: '2F', door: {x: 500, y: 530}, waypoint: {x: 445, y: 530} },
+    '2F_DENT':     { name: '치과', floor: '2F', door: {x: 180, y: 750}, waypoint: {x: 445, y: 750} },
+    '2F_NS_N':     { name: '신경과', floor: '2F', door: {x: 250, y: 730}, waypoint: {x: 445, y: 750}, branchPoint: {x: 250, y: 750} },
+    '2F_NS_S':     { name: '신경외과', floor: '2F', door: {x: 250, y: 770}, waypoint: {x: 445, y: 750}, branchPoint: {x: 250, y: 750} },
+    '2F_MED':      { name: '내과', floor: '2F', door: {x: 445, y: 770}, waypoint: {x: 445, y: 750} },
+    '2F_PSY':      { name: '정신건강의학과', floor: '2F', door: {x: 625, y: 770}, waypoint: {x: 445, y: 750}, branchPoint: {x: 625, y: 750} }
   };
 
   const DEP_OPTIONS_HTML = `
@@ -730,7 +716,7 @@
     const scaleX = w / 1000;
     const scaleY = h / 1350;
 
-    // 1. 일체형 복도 폴리곤 렌더링
+    // 1. 일체형 복도 폴리곤 렌더링 (도면 원형 완벽 보존)
     if (geo.corridorPolygon && geo.corridorPolygon.length > 0) {
       ctx.save();
       ctx.fillStyle = '#FFFFFF';
@@ -810,10 +796,11 @@
       ctx.restore();
     });
 
-    // 4. 동선 화살표 오버레이
+    // 4. 복도 전용(Corridor-Lock) 내비게이션 화살표 오버레이
     drawOverlayNavigation(w, h, scaleX, scaleY);
   }
 
+  // 오직 복도 중심선만을 따라 꺾여 이동하는 순수 복도 라우팅 엔진
   function drawOverlayNavigation(w, h, scaleX, scaleY) {
     const curDep = DEPARTMENTS[currentPatientData.currentLoc];
     const targetKey = currentPatientData.stops[currentPatientData.activeStepIndex];
@@ -823,23 +810,14 @@
     const optStairType = resolveOptimalStair(curDep, targetDep);
     const is1F = (activeFloorView === '1F');
 
-    const mainHallX = (is1F ? 500 : 450) * scaleX;
-
-    let stairDoor;
-    if (is1F) {
-      stairDoor = (optStairType === 'UPPER') ? {x: 423, y: 156} : {x: 423, y: 516};
-    } else {
-      stairDoor = (optStairType === 'UPPER') ? {x: 326, y: 210} : {x: 326, y: 570};
-    }
+    const stairKey = is1F ? (optStairType === 'UPPER' ? '1F_STAIR_UP' : '1F_STAIR_DN')
+                          : (optStairType === 'UPPER' ? '2F_STAIR_UP' : '2F_STAIR_DN');
+    const stairDep = DEPARTMENTS[stairKey];
 
     const toScreen = pt => ({
       x: pt.x * scaleX,
       y: pt.y * scaleY
     });
-
-    const curPt = toScreen(curDep.door);
-    const targetPt = toScreen(targetDep.door);
-    const stairPt = toScreen(stairDoor);
 
     const VIBRANT_COLOR = '#EA580C';
 
@@ -870,61 +848,70 @@
       drawArrowhead(prev.x, prev.y, last.x, last.y, VIBRANT_COLOR);
     };
 
-    // 정밀 복도 경유 라우팅 (비뇨/정형 통로 및 하단 신경과 통로)
-    const buildFloorPath = (pStart, pEnd) => {
-      // 2층 비뇨/정형외과 통로 경유 (Y = 345)
-      const isUroOrOs = pt => (pt.x > 600 * scaleX && pt.y < 500 * scaleY);
-      // 2층 하단 치과/신경과/신경외과/내과 통로 경유 (Y = 750)
-      const isLowerDepts = pt => (pt.y > 650 * scaleY);
+    // 두 부서 간 복도 중심선만 엄격히 경유하는 웨이포인트 생성기
+    const buildCorridorStrictPath = (fromDep, toDep) => {
+      const pts = [];
 
-      if (!is1F && (isUroOrOs(pStart) || isUroOrOs(pEnd))) {
-        const branchY = 345 * scaleY;
-        return [
-          pStart,
-          { x: pStart.x, y: branchY },
-          { x: mainHallX, y: branchY },
-          { x: mainHallX, y: pEnd.y > branchY && !isUroOrOs(pEnd) ? pEnd.y : branchY },
-          { x: pEnd.x, y: isUroOrOs(pEnd) ? branchY : pEnd.y },
-          pEnd
-        ];
+      // 출발지 출입문
+      pts.push(fromDep.door);
+
+      // 출발지 지선 복도 분기점
+      if (fromDep.branchPoint) {
+        pts.push(fromDep.branchPoint);
       }
 
-      if (!is1F && (isLowerDepts(pStart) || isLowerDepts(pEnd))) {
-        const lowerY = 750 * scaleY;
-        return [
-          pStart,
-          { x: pStart.x, y: lowerY },
-          { x: mainHallX, y: lowerY },
-          { x: mainHallX, y: pEnd.y },
-          pEnd
-        ];
+      // 출발지의 메인 복도 합류점
+      pts.push(fromDep.waypoint);
+
+      // 메인 복도를 타고 목적지 분기점 높이로 수직 이동
+      if (Math.abs(fromDep.waypoint.y - toDep.waypoint.y) > 5) {
+        pts.push({ x: toDep.waypoint.x, y: toDep.waypoint.y });
       }
 
-      return [
-        pStart,
-        { x: mainHallX, y: pStart.y },
-        { x: mainHallX, y: pEnd.y },
-        pEnd
-      ];
+      // 목적지 지선 복도 분기점
+      if (toDep.branchPoint) {
+        pts.push(toDep.branchPoint);
+      }
+
+      // 목적지 출입문
+      pts.push(toDep.door);
+
+      // 중복 웨이포인트 제거 및 스크린 좌표 변환
+      const cleanPts = [];
+      pts.forEach((pt, idx) => {
+        if (idx === 0) {
+          cleanPts.push(toScreen(pt));
+        } else {
+          const prev = cleanPts[cleanPts.length - 1];
+          const cur = toScreen(pt);
+          if (Math.hypot(cur.x - prev.x, cur.y - prev.y) > 4) {
+            cleanPts.push(cur);
+          }
+        }
+      });
+      return cleanPts;
     };
 
     if (curDep.floor === targetDep.floor) {
       if (activeFloorView === curDep.floor) {
-        drawLocationPin(curPt.x, curPt.y, '● 현재위치');
-        renderPath(buildFloorPath(curPt, targetPt));
+        const pinPt = toScreen(curDep.door);
+        drawLocationPin(pinPt.x, pinPt.y, '● 현재위치');
+        renderPath(buildCorridorStrictPath(curDep, targetDep));
       }
       return;
     }
 
     if (currentPatientData.subPhase === 'TO_STAIR') {
       if (activeFloorView === curDep.floor) {
-        drawLocationPin(curPt.x, curPt.y, '● 현재위치');
-        renderPath(buildFloorPath(curPt, stairPt));
+        const pinPt = toScreen(curDep.door);
+        drawLocationPin(pinPt.x, pinPt.y, '● 현재위치');
+        renderPath(buildCorridorStrictPath(curDep, stairDep));
       }
     } else if (currentPatientData.subPhase === 'TO_DEPT') {
       if (activeFloorView === targetDep.floor) {
-        drawLocationPin(stairPt.x, stairPt.y, '● 계단출구');
-        renderPath(buildFloorPath(stairPt, targetPt));
+        const pinPt = toScreen(stairDep.door);
+        drawLocationPin(pinPt.x, pinPt.y, '● 계단출구');
+        renderPath(buildCorridorStrictPath(stairDep, targetDep));
       }
     }
   }
