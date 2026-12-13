@@ -3,16 +3,16 @@
 <head>
   <meta charset="UTF-8">
   <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no">
-  <title>부천성모 스마트 스텝 (Smart-Step) V4 - 지능형 외래 오케스트레이션</title>
+  <title>부천성모 스마트 스텝 (Smart-Step) V5</title>
   <script src="https://cdnjs.cloudflare.com/ajax/libs/qrcodejs/1.0.0/qrcode.min.js"></script>
   <style>
     :root {
-      --primary: #003893; /* 부천성모 가톨릭 블루 */
+      --primary: #003893;
       --primary-dark: #002566;
-      --accent: #E11D48;  /* 현재 위치 강조 레드 */
-      --nav-orange: #F97316; /* 이동 경로 오렌지 */
-      --success: #16A34A; /* 진료 완료 그린 */
-      --warning: #D97706; /* 대기 지연 경고 */
+      --accent: #E11D48;
+      --nav-orange: #F97316;
+      --success: #16A34A;
+      --warning: #D97706;
       --bg-slate: #0F172A;
       --card-bg: #FFFFFF;
       --text-dark: #0F172A;
@@ -25,9 +25,11 @@
     .system-container { display: flex; flex-direction: row; gap: 24px; max-width: 1480px; width: 100%; margin: auto; }
 
     /* 좌측 간호사용 통합 관제 패널 */
-    .admin-panel { flex: 1.35; background: #FFFFFF; border-radius: 24px; padding: 24px; box-shadow: 0 20px 40px rgba(0,0,0,0.3); display: flex; flex-direction: column; gap: 16px; }
+    .admin-panel { flex: 1.35; background: #FFFFFF; border-radius: 24px; padding: 24px; box-shadow: 0 20px 40px rgba(0,0,0,0.3); display: flex; flex-direction: column; gap: 16px; position: relative; }
     .panel-header { display: flex; align-items: center; justify-content: space-between; border-bottom: 2px solid #F1F5F9; padding-bottom: 14px; }
+    .header-left { display: flex; flex-direction: column; gap: 4px; }
     .panel-title { font-size: 20px; font-weight: 800; color: var(--primary); display: flex; align-items: center; gap: 8px; }
+    .build-timestamp { font-size: 11px; font-weight: 800; color: #16A34A; background: #DCFCE7; border: 1px solid #86EFAC; padding: 2px 8px; border-radius: 6px; display: inline-flex; align-items: center; gap: 4px; }
     .badge { background: #EFF6FF; color: var(--primary); font-size: 12px; font-weight: 700; padding: 4px 10px; border-radius: 20px; border: 1px solid #BFDBFE; }
 
     /* 스마트 추천 알림창 (10분 룰 배너) */
@@ -67,7 +69,7 @@
     .wait-badge { font-size: 11px; font-weight: 800; padding: 4px 8px; border-radius: 6px; background: #E2E8F0; color: #475569; flex-shrink: 0; }
     .wait-badge.long { background: #FEE2E2; color: #DC2626; }
     .btn-remove { background: #FEE2E2; color: #EF4444; border: 1px solid #FECACA; border-radius: 6px; width: 30px; height: 30px; cursor: pointer; font-size: 14px; font-weight: bold; }
-    
+
     .btn-add-stop { width: 100%; padding: 10px; border: 1.5px dashed #94A3B8; background: #F8FAFC; border-radius: 10px; color: var(--text-dark); font-size: 13px; font-weight: 700; cursor: pointer; }
     .btn-add-stop:hover { border-color: var(--primary); background: #EFF6FF; color: var(--primary); }
 
@@ -103,7 +105,7 @@
 
     .guide-box { background: #FEF3C7; border: 1px solid #FCD34D; color: #92400E; padding: 8px 10px; border-radius: 10px; font-size: 12px; font-weight: 700; margin-top: 8px; display: flex; align-items: center; gap: 6px; }
 
-    /* 환자 하단 컨트롤러: 실수 복구용 뒤로 가기 추가 */
+    /* 환자 하단 컨트롤러 */
     .patient-control-bar { display: flex; gap: 6px; margin-top: 8px; }
     .btn-ctrl { flex: 1; padding: 10px 6px; border-radius: 10px; border: 1.5px solid #CBD5E1; font-size: 12px; font-weight: 800; cursor: pointer; text-align: center; }
     .btn-prev { background: #F1F5F9; color: var(--text-muted); }
@@ -125,11 +127,16 @@
 
 <div class="system-container">
 
-  <!-- [좌측] 간호사용 통합 오케스트레이션 콘솔 -->
+  <!-- [좌측] 간호사용 통합 관제센터 -->
   <div class="admin-panel">
     <div class="panel-header">
-      <div class="panel-title">
-        <span>🏥 부천성모 스마트 관제센터</span>
+      <div class="header-left">
+        <div class="panel-title">
+          <span>🏥 부천성모 스마트 관제센터</span>
+        </div>
+        <div class="build-timestamp">
+          <span>⚡ 빌드: V5 (2026.12.13 18:45 KST 최신버전)</span>
+        </div>
       </div>
       <span class="badge">외래 지능형 오케스트레이션</span>
     </div>
@@ -273,9 +280,9 @@
 <script>
   // 부서별 실시간 모의 대기시간 (분 단위)
   const WAIT_TIMES = {
-    '2F_INJ': 25,  // 주사실: 25분 (대기 김)
-    '1F_BLD': 5,   // 채혈실: 5분 (대기 짧음 -> 20분 차이 발생!)
-    '1F_RAD': 15,  // 영상의학팀: 15분
+    '2F_INJ': 25,
+    '1F_BLD': 5,
+    '1F_RAD': 15,
     '2F_DENT': 10,
     '2F_MED': 30,
     '2F_PED': 8,
@@ -290,7 +297,7 @@
     '1F_PHA': 10
   };
 
-  // 부천성모병원 1F / 2F 정밀 부서 좌표 (도면 겹침 및 소아청소년과 완벽 교정)
+  // 1F / 2F 정밀 부서 및 통로 좌표계
   const DEPARTMENTS = {
     // 1층 부서
     '1F_REG':  { name: '정문/안내',   floor: '1F', x: 500, y: 920, w: 120, h: 40,  color: '#F1F5F9' },
@@ -304,14 +311,13 @@
     '1F_STAIR_DN': { name: '하단계단', floor: '1F', x: 430, y: 575 },
     '1F_EV':       { name: '중앙 E/V',  floor: '1F', x: 540, y: 320 },
 
-    // 2층 부서 (소아청소년과 및 주변 크기/위치 최적화 완료)
+    // 2층 부서
     '2F_DENT': { name: '치과',         floor: '2F', x: 180, y: 775, w: 115, h: 190, color: '#E2E8F0' },
     '2F_NS_N': { name: '신경과',       floor: '2F', x: 265, y: 715, w: 46,  h: 75,  color: '#CBD5E1' },
     '2F_NS_S': { name: '신경외과',     floor: '2F', x: 325, y: 835, w: 145, h: 75,  color: '#E2E8F0' },
     '2F_MED':  { name: '내과',         floor: '2F', x: 560, y: 835, w: 300, h: 75,  color: '#1D4ED8', isZone: true },
     '2F_PSY':  { name: '정신건강의학과', floor: '2F', x: 785, y: 835, w: 125, h: 75,  color: '#E2E8F0' },
     '2F_INJ':  { name: '주사실',       floor: '2F', x: 280, y: 575, w: 140, h: 75,  color: '#CBD5E1' },
-    // 소아청소년과: 주사실 위쪽으로 적정 간격(y: 470) 확보 및 글씨 넘침 방지
     '2F_PED':  { name: '소아청소년과', floor: '2F', x: 280, y: 470, w: 140, h: 75,  color: '#E2E8F0' },
     '2F_OBGY': { name: '산부인과',     floor: '2F', x: 145, y: 410, w: 180, h: 190, color: '#E2E8F0' },
     '2F_DIA':  { name: '당뇨병센터',   floor: '2F', x: 365, y: 240, w: 160, h: 115, color: '#E2E8F0' },
@@ -349,12 +355,11 @@
     </optgroup>
   `;
 
-  // 상태 관리
   let currentPatientData = {
     name: '김성모 환자님',
     startLoc: '2F_DENT',
     currentLoc: '2F_DENT',
-    stops: ['2F_INJ', '1F_BLD', '1F_RAD'], // 1.주사실 -> 2.채혈실 -> 3.영상의학팀
+    stops: ['2F_INJ', '1F_BLD', '1F_RAD'],
     stairPref: 'UPPER',
     activeStepIndex: 0
   };
@@ -444,8 +449,7 @@
   function triggerAutoUpdate() {
     currentPatientData.name = document.getElementById('patientNameInput').value || '환자님';
     currentPatientData.startLoc = document.getElementById('startLocSelect').value;
-    
-    // activeStepIndex가 0이면 시작위치로 맞춤
+
     if (currentPatientData.activeStepIndex === 0) {
       currentPatientData.currentLoc = currentPatientData.startLoc;
     }
@@ -454,7 +458,6 @@
     const selects = document.querySelectorAll('.stop-select');
     currentPatientData.stops = Array.from(selects).map(s => s.value);
 
-    // 뱃지 업데이트
     document.querySelectorAll('.stop-item').forEach(item => {
       const val = item.querySelector('.stop-select').value;
       const wait = WAIT_TIMES[val] || 10;
@@ -469,7 +472,6 @@
     renderAll();
   }
 
-  // 10분 룰: 첫 번째 부서와 두 번째 부서의 대기시간 비교 및 추천 배너
   function checkWaitTimeRecommendation() {
     const banner = document.getElementById('recommendBanner');
     if (currentPatientData.stops.length >= 2) {
@@ -478,7 +480,6 @@
       const wait1 = WAIT_TIMES[stop1] || 10;
       const wait2 = WAIT_TIMES[stop2] || 10;
 
-      // 1번 부서 대기시간이 2번 부서보다 10분 이상 더 길 경우
       if (wait1 - wait2 >= 10) {
         const name1 = DEPARTMENTS[stop1] ? DEPARTMENTS[stop1].name : stop1;
         const name2 = DEPARTMENTS[stop2] ? DEPARTMENTS[stop2].name : stop2;
@@ -493,7 +494,6 @@
     banner.classList.remove('active');
   }
 
-  // 추천 동선 원클릭 적용 (순서 스왑)
   function applySmartSwap() {
     if (currentPatientData.stops.length >= 2) {
       const temp = currentPatientData.stops[0];
@@ -506,7 +506,6 @@
     }
   }
 
-  // 간호사 실시간 부서 콘솔 렌더링
   function updateConsoleView() {
     const selectedDept = document.getElementById('consoleDeptSelector').value;
     const container = document.getElementById('patientQueueContainer');
@@ -514,7 +513,6 @@
 
     const deptName = DEPARTMENTS[selectedDept] ? DEPARTMENTS[selectedDept].name : selectedDept;
 
-    // 해당 부서로 환자가 오고 있거나 도착해 있는 경우
     if (targetKey === selectedDept) {
       container.innerHTML = `
         <div class="patient-queue-card">
@@ -537,14 +535,12 @@
     }
   }
 
-  // 간호사 진료 완료 딸깍 버튼 -> 환자 화면 자동 다음으로 전진
   function nurseCompleteCare() {
     simulateCheckInNext();
     updateConsoleView();
     speakMessage(`${currentPatientData.name}님의 진료가 완료되어 다음 목적지로 자동 안내합니다.`);
   }
 
-  // 간호사가 현장 대기 지연 시 "다음 장소 먼저 가기" 클릭
   function nurseBypassNext() {
     if (currentPatientData.activeStepIndex + 1 < currentPatientData.stops.length) {
       const curIdx = currentPatientData.activeStepIndex;
@@ -560,7 +556,6 @@
     }
   }
 
-  // QR 코드 실시간 생성
   function generateSmartQR() {
     const qrcodeDiv = document.getElementById('qrcode');
     qrcodeDiv.innerHTML = '';
@@ -587,7 +582,6 @@
     drawHospitalMap();
   }
 
-  // Canvas 도면 엔진
   let canvas, ctx;
   function setupCanvas() {
     canvas = document.getElementById('hospitalMapCanvas');
@@ -609,11 +603,11 @@
     const h = canvas.height;
     ctx.clearRect(0, 0, w, h);
 
-    // 1. 복도 통로 바탕
+    // 복도 통로 바탕
     ctx.fillStyle = '#FFFFFF';
     ctx.fillRect(0, 0, w, h);
 
-    // 2. 부서 박스 렌더링
+    // 부서 박스 렌더링
     Object.keys(DEPARTMENTS).forEach(key => {
       const dep = DEPARTMENTS[key];
       if (dep.floor !== activeFloorView || !dep.w) return;
@@ -631,7 +625,6 @@
       ctx.fill();
       ctx.stroke();
 
-      // 소아청소년과 등 글자 넘침 방지 폰트 계산
       let fontSize = Math.min(rw / (dep.name.length * 1.15), rh * 0.42, 19);
       if (fontSize < 10) fontSize = 10;
       ctx.font = `bold ${fontSize}px Pretendard, sans-serif`;
@@ -646,17 +639,31 @@
       }
     });
 
-    // 3. 계단 표기
+    // 계단 표기
     drawStairIcon(430 * (w / 1000), (activeFloorView === '1F' ? 240 : 350) * (h / 1000), '상단계단');
     drawStairIcon(430 * (w / 1000), (activeFloorView === '1F' ? 575 : 560) * (h / 1000), '하단계단');
 
-    // 4. 이동 점선 경로
+    // 이동 점선 경로 (계단 침범 방지 + 층간 계단 출발점 매핑)
     drawNavigationPath(w, h);
 
-    // 5. 현재 위치 빨간색 타겟 마커
+    // 현재 위치 빨간색 타겟 마커
     const curDep = DEPARTMENTS[currentPatientData.currentLoc];
-    if (curDep && curDep.floor === activeFloorView) {
-      drawRedCurrentLocationMarker(curDep.x * (w / 1000), curDep.y * (h / 1000));
+    const targetKey = currentPatientData.stops[currentPatientData.activeStepIndex];
+    const targetDep = DEPARTMENTS[targetKey];
+
+    if (curDep && targetDep) {
+      if (curDep.floor === activeFloorView) {
+        drawRedCurrentLocationMarker(curDep.x * (w / 1000), curDep.y * (h / 1000), '● 현재위치');
+      } else if (targetDep.floor === activeFloorView) {
+        // 층간 이동 중 목적지 층을 볼 때: 출발점은 계단 출구임!
+        const stairKey = (activeFloorView === '1F')
+          ? (currentPatientData.stairPref === 'LOWER' ? '1F_STAIR_DN' : '1F_STAIR_UP')
+          : (currentPatientData.stairPref === 'LOWER' ? '2F_STAIR_DN' : '2F_STAIR_UP');
+        const stair = DEPARTMENTS[stairKey];
+        if (stair) {
+          drawRedCurrentLocationMarker(stair.x * (w / 1000), stair.y * (h / 1000), '● 계단출구(출발)');
+        }
+      }
     }
   }
 
@@ -672,7 +679,7 @@
     ctx.fillText(label, x, y + 16);
   }
 
-  function drawRedCurrentLocationMarker(x, y) {
+  function drawRedCurrentLocationMarker(x, y, labelText) {
     ctx.fillStyle = 'rgba(225, 29, 72, 0.25)';
     ctx.beginPath();
     ctx.arc(x, y, 26, 0, Math.PI * 2);
@@ -694,9 +701,10 @@
     ctx.fillStyle = '#E11D48';
     ctx.font = 'bold 12px Pretendard, sans-serif';
     ctx.textAlign = 'center';
-    ctx.fillText('● 현재위치', x, y - 30);
+    ctx.fillText(labelText || '● 현재위치', x, y - 30);
   }
 
+  // 계단 통과 방지 우회 및 층간 이동 시 계단 출구 정확한 시작점 라우팅
   function drawNavigationPath(w, h) {
     const curDep = DEPARTMENTS[currentPatientData.currentLoc];
     const targetKey = currentPatientData.stops[currentPatientData.activeStepIndex];
@@ -708,25 +716,43 @@
     ctx.setLineDash([10, 6]);
     ctx.beginPath();
 
+    // 1. 같은 층 이동
     if (curDep.floor === targetDep.floor && curDep.floor === activeFloorView) {
-      ctx.moveTo(curDep.x * (w / 1000), curDep.y * (h / 1000));
-      ctx.lineTo(480 * (w / 1000), curDep.y * (h / 1000));
-      ctx.lineTo(480 * (w / 1000), targetDep.y * (h / 1000));
-      ctx.lineTo(targetDep.x * (w / 1000), targetDep.y * (h / 1000));
+      if (activeFloorView === '2F') {
+        // 2층 치과/신경과 쪽에서 주사실/소청과로 갈 때 하단계단(y: 560, x: 430)을 침범하지 않도록 안전 복도선(x: 480 또는 통로선) 우회
+        ctx.moveTo(curDep.x * (w / 1000), curDep.y * (h / 1000));
+        ctx.lineTo(480 * (w / 1000), curDep.y * (h / 1000));
+        ctx.lineTo(480 * (w / 1000), targetDep.y * (h / 1000));
+        ctx.lineTo(targetDep.x * (w / 1000), targetDep.y * (h / 1000));
+      } else {
+        ctx.moveTo(curDep.x * (w / 1000), curDep.y * (h / 1000));
+        ctx.lineTo(480 * (w / 1000), curDep.y * (h / 1000));
+        ctx.lineTo(480 * (w / 1000), targetDep.y * (h / 1000));
+        ctx.lineTo(targetDep.x * (w / 1000), targetDep.y * (h / 1000));
+      }
       ctx.stroke();
-    } else {
-      const stairKey = (activeFloorView === '1F')
-        ? (currentPatientData.stairPref === 'LOWER' ? '1F_STAIR_DN' : '1F_STAIR_UP')
-        : (currentPatientData.stairPref === 'LOWER' ? '2F_STAIR_DN' : '2F_STAIR_UP');
-      const stair = DEPARTMENTS[stairKey];
-
+    } 
+    // 2. 다른 층으로 이동 (층간 이동)
+    else {
       if (curDep.floor === activeFloorView) {
+        // 출발 층: 내 위치 -> 계단 입구로 안내
+        const stairKey = (activeFloorView === '1F')
+          ? (currentPatientData.stairPref === 'LOWER' ? '1F_STAIR_DN' : '1F_STAIR_UP')
+          : (currentPatientData.stairPref === 'LOWER' ? '2F_STAIR_DN' : '2F_STAIR_UP');
+        const stair = DEPARTMENTS[stairKey];
+
         ctx.moveTo(curDep.x * (w / 1000), curDep.y * (h / 1000));
         ctx.lineTo(480 * (w / 1000), curDep.y * (h / 1000));
         ctx.lineTo(480 * (w / 1000), stair.y * (h / 1000));
         ctx.lineTo(stair.x * (w / 1000), stair.y * (h / 1000));
         ctx.stroke();
       } else if (targetDep.floor === activeFloorView) {
+        // 목적지 층: 계단 출구 -> 목적지 부서로 안내
+        const stairKey = (activeFloorView === '1F')
+          ? (currentPatientData.stairPref === 'LOWER' ? '1F_STAIR_DN' : '1F_STAIR_UP')
+          : (currentPatientData.stairPref === 'LOWER' ? '2F_STAIR_DN' : '2F_STAIR_UP');
+        const stair = DEPARTMENTS[stairKey];
+
         ctx.moveTo(stair.x * (w / 1000), stair.y * (h / 1000));
         ctx.lineTo(480 * (w / 1000), stair.y * (h / 1000));
         ctx.lineTo(480 * (w / 1000), targetDep.y * (h / 1000));
@@ -777,7 +803,6 @@
     drawHospitalMap();
   }
 
-  // 환자 화면 전진 (QR 찍거나 도착 버튼 클릭)
   function simulateCheckInNext() {
     if (currentPatientData.activeStepIndex < currentPatientData.stops.length) {
       currentPatientData.currentLoc = currentPatientData.stops[currentPatientData.activeStepIndex];
@@ -791,7 +816,6 @@
     }
   }
 
-  // 실수 복원용 환자 뒤로가기 버튼
   function handlePatientStepBack() {
     if (currentPatientData.activeStepIndex > 0) {
       currentPatientData.activeStepIndex--;
